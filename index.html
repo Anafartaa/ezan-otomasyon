@@ -1,0 +1,1076 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Otomatik Ezan Sistemi</title>
+<meta name="claude:search" content="Cami hoparlör sistemi için otomatik ezan çalma uygulaması. Kullanıcı kendi imamının ezan kayıtlarını yükler, uygulama namaz vakitlerini cihazda hesaplar ve vakit girdiğinde kaydı otomatik çalar. Büyük saat, vakit listesi, geri sayım, şehir seçimi, dakika düzeltmesi ve ses ayarları içerir. Mescit ve cami ses sistemi otomasyonu, ezan zamanlayıcı.">
+<style>
+  :root{
+    --bg:#0b1411; --bg2:#101e1a; --card:#13241f; --line:#1f3a32;
+    --txt:#e8f3ef; --dim:#8faea4;
+    --gold:#d9b86a; --green:#2ea36b; --red:#e06060;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{
+    margin:0; background:radial-gradient(1200px 700px at 50% -10%,#16302a 0%,var(--bg) 60%);
+    color:var(--txt); font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    min-height:100vh; padding:16px; padding-bottom:40px;
+  }
+  .wrap{max-width:1100px;margin:0 auto}
+  h1{font-size:20px;margin:0;letter-spacing:.5px}
+  .sub{color:var(--dim);font-size:13px;margin-top:4px}
+  .topbar{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px}
+
+  .clockbox{text-align:center;padding:22px 16px}
+  .clock{font-size:clamp(48px,13vw,104px);font-weight:700;line-height:1;letter-spacing:2px;font-variant-numeric:tabular-nums}
+  .clock small{font-size:.38em;color:var(--dim);margin-left:8px;letter-spacing:1px}
+  .dateline{color:var(--dim);margin-top:8px;font-size:15px}
+  .next{margin-top:16px;font-size:17px}
+  .next b{color:var(--gold);font-size:22px}
+  .countdown{font-variant-numeric:tabular-nums;color:var(--gold);font-weight:700}
+
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+  .vakit{background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:12px;text-align:center;position:relative}
+  .vakit.active{border-color:var(--gold);box-shadow:0 0 0 2px rgba(217,184,106,.18)}
+  .vakit.passed{opacity:.5}
+  .vakit .ad{font-size:14px;color:var(--dim);letter-spacing:.5px}
+  .vakit .saat{font-size:30px;font-weight:700;margin-top:4px;font-variant-numeric:tabular-nums}
+  .vakit .durum{font-size:11px;margin-top:6px;color:var(--dim)}
+  .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#44584f;margin-right:5px;vertical-align:middle}
+  .dot.on{background:var(--green)}
+  .dot.off{background:#53655c}
+
+  button{font:inherit;cursor:pointer;border-radius:12px;border:1px solid var(--line);
+    background:var(--bg2);color:var(--txt);padding:11px 16px}
+  button:hover{border-color:#2f5b4e}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  .btn-primary{background:var(--green);border-color:var(--green);color:#042017;font-weight:700}
+  .btn-stop{background:var(--red);border-color:var(--red);color:#2a0606;font-weight:700}
+  .btn-lg{padding:16px 26px;font-size:17px}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+
+  .banner{border-radius:14px;padding:14px 16px;margin-bottom:14px;font-size:15px;display:flex;
+    gap:12px;align-items:center;flex-wrap:wrap;justify-content:space-between}
+  .banner.warn{background:#3a2a10;border:1px solid #7a5a1c;color:#f3dfae}
+  .banner.ok{background:#11301f;border:1px solid #28694a;color:#bdf0d5}
+  .banner.err{background:#3a1515;border:1px solid #7a2a2a;color:#f5c9c9}
+
+  label{font-size:13px;color:var(--dim);display:block;margin-bottom:5px}
+  input,select{font:inherit;background:#0d1a16;color:var(--txt);border:1px solid var(--line);
+    border-radius:10px;padding:9px 11px;width:100%}
+  input[type=range]{padding:0}
+  .f{margin-bottom:12px}
+  .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+
+  details.card>summary{cursor:pointer;font-weight:600;font-size:16px;list-style:none;display:flex;justify-content:space-between;align-items:center}
+  details.card>summary::-webkit-details-marker{display:none}
+  details.card>summary::after{content:"▾";color:var(--dim)}
+  details[open].card>summary::after{content:"▴"}
+  details.card>summary+*{margin-top:16px}
+
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th,td{padding:9px 6px;border-bottom:1px solid var(--line);text-align:left}
+  th{color:var(--dim);font-weight:500;font-size:12px}
+  td input[type=number]{width:76px;padding:7px}
+  .fname{font-size:12px;color:var(--gold);word-break:break-all;max-width:230px;display:inline-block}
+  .nofile{color:#7d8f88}
+  input[type=file]{display:none}
+  .filebtn{display:inline-block;padding:7px 12px;border:1px dashed var(--line);border-radius:10px;
+    cursor:pointer;font-size:13px;color:var(--dim)}
+  .filebtn:hover{border-color:var(--gold);color:var(--gold)}
+  .mini{font-size:12px;padding:6px 10px;border-radius:9px}
+
+  #log{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;
+    max-height:190px;overflow:auto;background:#09120f;border:1px solid var(--line);border-radius:10px;padding:10px;line-height:1.7}
+  #log div{color:#9fc4b6}
+  .hint{font-size:12.5px;color:var(--dim);line-height:1.6;margin-top:10px}
+  .adim{background:var(--bg2);border:1px solid var(--line);border-radius:12px;
+    padding:13px 15px;margin-top:11px;font-size:14px;line-height:1.75}
+  .adim b{color:var(--gold)}
+  code{background:#09120f;border:1px solid var(--line);border-radius:6px;padding:2px 6px;
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px;color:#bdf0d5}
+  .kod{background:#09120f;border:1px solid var(--line);border-radius:10px;padding:11px;margin:9px 0;
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;
+    color:#bdf0d5;word-break:break-all;line-height:1.7;user-select:all}
+  .playing{position:fixed;inset:auto 0 0 0;background:var(--gold);color:#241a04;padding:14px 18px;
+    display:none;justify-content:space-between;align-items:center;gap:12px;font-weight:700;z-index:50;flex-wrap:wrap}
+  .playing.show{display:flex}
+  @media(max-width:600px){ body{padding:10px} .card{padding:13px} }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="topbar">
+    <div>
+      <h1>🕌 Otomatik Ezan Sistemi</h1>
+      <div class="sub">Vakit girdiğinde yüklediğiniz ezan kaydını hoparlörden otomatik çalar.</div>
+    </div>
+    <div class="row">
+      <button class="mini" id="fsBtn">⛶ Tam ekran</button>
+    </div>
+  </div>
+
+  <div id="banner" class="banner warn">
+    <div id="bannerTxt"><b>Sistem kapalı.</b> Otomatik yayının çalışması için aşağıdaki butona bir kez basmanız gerekir (tarayıcı kuralı).</div>
+    <button class="btn-primary btn-lg" id="startBtn">▶ SİSTEMİ BAŞLAT</button>
+  </div>
+
+  <div class="card clockbox">
+    <div class="clock" id="clock">--:--<small id="sec">00</small></div>
+    <div class="dateline" id="dateline">—</div>
+    <div class="next" id="nextLine">—</div>
+  </div>
+
+  <div class="card">
+    <div class="grid" id="vakitler"></div>
+    <div class="hint" id="konumBilgi"></div>
+  </div>
+
+  <details class="card" id="sesPanel" open>
+    <summary>🔊 Ezan Kayıtları (imam sesi)</summary>
+    <div>
+      <div class="f">
+        <label>Genel ezan kaydı — hiçbir vakte özel dosya seçilmezse bu çalar</label>
+        <div class="row">
+          <label class="filebtn" for="f_genel">📁 Dosya seç (mp3 / wav / m4a)</label>
+          <input type="file" id="f_genel" accept="audio/*">
+          <span id="n_genel" class="fname nofile">dosya seçilmedi</span>
+          <button class="mini" id="t_genel">▶ Dinle</button>
+          <button class="mini" id="d_genel">✕ Sil</button>
+        </div>
+      </div>
+      <table>
+        <thead><tr><th style="width:110px">Vakit</th><th style="width:70px">Otomatik</th><th>Bu vakte özel kayıt (isteğe bağlı)</th><th style="width:150px">Dakika düzeltme</th></tr></thead>
+        <tbody id="sesTablo"></tbody>
+      </table>
+      <div class="f" style="margin-top:16px;max-width:520px">
+        <label>Cuma günü öğle vakti</label>
+        <select id="cumaMod">
+          <option value="kapali">Hiç okunmasın (hutbe/imam var) — önerilen</option>
+          <option value="normal">Normal ezan okunsun</option>
+          <option value="ozel">Cumaya özel kayıt okunsun</option>
+        </select>
+        <div class="row" id="cumaRow" style="display:none;margin-top:10px">
+          <label class="filebtn" for="f_cuma">📁 Cuma kaydını seç</label>
+          <input type="file" id="f_cuma" accept="audio/*">
+          <span id="n_cuma" class="fname nofile">dosya seçilmedi</span>
+          <button class="mini" id="t_cuma">▶ Dinle</button>
+        </div>
+      </div>
+      <div class="f" style="margin-top:16px;max-width:620px">
+        <label>YouTube bağlantısı (yedek — hiç ses dosyası yüklenmemişse bundan okur)</label>
+        <div class="row">
+          <input type="text" id="ytUrl" placeholder="https://youtu.be/..." style="flex:1;min-width:220px">
+          <button class="mini" id="ytKaydet">Kaydet</button>
+          <button class="mini" id="ytDene">▶ Dene</button>
+        </div>
+        <div class="hint" id="ytDurum"></div>
+        <div class="hint" style="color:#f3dfae">
+          ⚠️ YouTube seçeneği <b>internet ister</b>, araya reklam girebilir ve video kaldırılırsa ezan okunmaz.
+          Cami için güvenli olan, kaydı <b>mp3 olarak indirip</b> yukarıdan dosya olarak yüklemektir.
+          Dosya yüklenirse YouTube hiç kullanılmaz.
+        </div>
+      </div>
+      <div id="ytKutu" style="width:1px;height:1px;overflow:hidden;opacity:0;position:absolute;left:-9999px"></div>
+      <div class="hint">
+        Dosyalar bu bilgisayarın tarayıcısında saklanır; internete yüklenmez. Bir kez seçmeniz yeterlidir,
+        bilgisayar kapanıp açılsa da kayıtlı kalır.
+      </div>
+    </div>
+  </details>
+
+  <details class="card">
+    <summary>📍 Konum ve Vakit Ayarları</summary>
+    <div>
+      <div class="cols">
+        <div class="f">
+          <label>Şehir</label>
+          <select id="sehir"></select>
+        </div>
+        <div class="f">
+          <label>Enlem</label>
+          <input type="number" id="lat" step="0.0001">
+        </div>
+        <div class="f">
+          <label>Boylam</label>
+          <input type="number" id="lng" step="0.0001">
+        </div>
+        <div class="f">
+          <label>Hesaplama yöntemi</label>
+          <select id="yontem">
+            <option value="diyanet">Diyanet (Türkiye)</option>
+            <option value="mwl">Dünya İslam Birliği (MWL)</option>
+            <option value="isna">ISNA (Kuzey Amerika)</option>
+            <option value="egypt">Mısır Genel Araştırma Kurumu</option>
+            <option value="karachi">Karaçi Üniversitesi</option>
+            <option value="makkah">Ümmü'l-Kurâ (Mekke)</option>
+          </select>
+        </div>
+        <div class="f">
+          <label>İkindi hesabı</label>
+          <select id="mezhep">
+            <option value="1">Şâfiî / Mâlikî / Hanbelî (standart)</option>
+            <option value="2">Hanefî</option>
+          </select>
+        </div>
+        <div class="f">
+          <label>Ses seviyesi: <span id="volTxt">100%</span></label>
+          <input type="range" id="vol" min="0" max="100" value="100">
+        </div>
+      </div>
+      <div class="hint">
+        Vakitler bu cihazda hesaplanır, internet gerekmez. Mahallinizin Diyanet takvimiyle 1–2 dakika fark
+        olursa yukarıdaki tablodan her vakit için <b>dakika düzeltmesi</b> girin (örn. −2 veya +3).
+        Yöntem/mezhep ayarını bilmiyorsanız olduğu gibi bırakın.
+      </div>
+      <div class="row" style="margin-top:12px">
+        <button id="testBtn">🔈 Ses çıkış testi (hoparlörü dene)</button>
+        <button id="simdiOkut">📢 Şimdi ezan oku</button>
+      </div>
+    </div>
+  </details>
+
+  <details class="card">
+    <summary>🎯 Diyanet Takvimine Göre Ayarla (önerilir)</summary>
+    <div>
+      <div class="hint" style="margin-top:0">
+        Caminizin duvar takvimindeki / Diyanet'teki <b>bugünün</b> vakitlerini aşağıya yazıp butona basın.
+        Uygulama farkı kendisi hesaplayıp dakika düzeltmelerini otomatik ayarlar. Bir kez yapmanız yeterlidir.
+      </div>
+      <div class="cols" id="diyanetAlan" style="margin-top:14px"></div>
+      <div class="row">
+        <button class="btn-primary" id="diyanetUygula">✓ Farkı hesapla ve uygula</button>
+        <button id="diyanetSifirla">↺ Diyanet varsayılanlarına dön</button>
+      </div>
+      <div class="hint" id="diyanetSonuc"></div>
+    </div>
+  </details>
+
+  <details class="card">
+    <summary>⚙️ Bilgisayar Açılınca Kendi Başına Çalışsın</summary>
+    <div>
+      <div class="hint" style="margin-top:0">
+        Aşağıdaki ayarlar yapılırsa elektrik kesilip gelse bile bilgisayar açılır,
+        sayfa kendiliğinden açılır ve <b>hiçbir butona basmadan</b> yayına başlar.
+      </div>
+
+      <div class="adim"><b>1. Dosyayı kalıcı bir yere koyun</b><br>
+        <code>index.html</code> dosyasını masaüstüne koyun. Taşırsanız kısayolu da güncellemeniz gerekir.
+      </div>
+
+      <div class="adim"><b>2. Başlangıç klasörünü açın</b><br>
+        Klavyeden <b>Windows + R</b> → kutuya <code>shell:startup</code> yazıp Enter.
+        Açılan klasöre konan kısayollar bilgisayar her açıldığında otomatik çalışır.
+      </div>
+
+      <div class="adim"><b>3. Kısayol oluşturun</b><br>
+        Klasörün boş yerine sağ tık → <b>Yeni</b> → <b>Kısayol</b>.
+        Hedef kutusuna aşağıdakini yapıştırın, sonundaki dosya yolunu kendi
+        kullanıcı adınıza göre düzeltin. İleri → isim olarak <b>Ezan</b> → Son.
+        <div class="kod" id="kisayolKod">"C:\Program Files\Google\Chrome\Application\chrome.exe" --autoplay-policy=no-user-gesture-required --start-fullscreen --new-window "C:\Users\KULLANICI\Desktop\index.html"</div>
+        <button class="mini" id="kopyalaKisayol">📋 Kopyala</button>
+        <span class="hint" id="kopyaDurum" style="margin-left:8px"></span>
+        <div class="hint">
+          Buradaki <code>--autoplay-policy=no-user-gesture-required</code> kısmı önemlidir:
+          Chrome'un "önce tıklanmadan ses çalınmaz" kuralını kaldırır, böylece sayfa
+          kimse dokunmadan ezanı okuyabilir. Bu satır olmadan her açılışta
+          <b>SİSTEMİ BAŞLAT</b>'a basmanız gerekir.
+        </div>
+      </div>
+
+      <div class="adim"><b>4. Uyku modunu kapatın</b><br>
+        Ayarlar → Sistem → <b>Güç ve pil</b> → Ekran ve uyku: dört seçeneği de <b>Asla</b> yapın.
+        Dizüstüyse <b>"Kapak kapatıldığında: Hiçbir şey yapma"</b> da seçilmeli
+        (Denetim Masası → Güç Seçenekleri → Kapağı kapatmanın işlevi).
+      </div>
+
+      <div class="adim"><b>5. Parolasız açılış</b><br>
+        <b>Windows + R</b> → <code>netplwiz</code> → kullanıcıyı seçin →
+        <b>"Kullanıcılar bu bilgisayarı kullanmak için ... parola girmelidir"</b> kutusunun
+        işaretini kaldırın → parolanızı yazıp onaylayın.
+        Böylece elektrik gelince masaüstüne kendi gelir ve ezan sistemi açılır.
+      </div>
+
+      <div class="adim"><b>6. Deneyin</b><br>
+        Bilgisayarı yeniden başlatın. Sayfa tam ekran açılmalı ve yukarıdaki
+        bant <b>yeşil "Sistem çalışıyor"</b> olmalı. Yeşil değilse 3. adımdaki
+        satırı eksiksiz yapıştırdığınızdan emin olun.
+      </div>
+    </div>
+  </details>
+
+  <details class="card">
+    <summary>📜 Olay Kaydı</summary>
+    <div id="log"></div>
+    <div class="hint">
+      <b>Önemli:</b> Bilgisayarın uyku moduna girmemesi gerekir.
+      Windows: Ayarlar → Sistem → Güç → ekran ve uyku sürelerini <i>Asla</i> yapın.
+      Bu sayfa sürekli açık kalmalıdır.
+    </div>
+  </details>
+
+</div>
+
+<div class="playing" id="playingBar">
+  <span id="playingTxt">Ezan okunuyor…</span>
+  <button class="btn-stop" id="stopBtn">■ DURDUR</button>
+</div>
+
+<script>
+"use strict";
+
+/* ============================ 1. VAKİT HESABI ============================ */
+const D = Math.PI/180;
+const sin=d=>Math.sin(d*D), cos=d=>Math.cos(d*D), tan=d=>Math.tan(d*D);
+const asin=x=>Math.asin(x)/D, acos=x=>Math.acos(x)/D;
+const acot=x=>Math.atan(1/x)/D, atan2d=(y,x)=>Math.atan2(y,x)/D;
+function fix(a,b){ a=a-b*Math.floor(a/b); return a<0?a+b:a; }
+const fixAngle=a=>fix(a,360), fixHour=a=>fix(a,24);
+
+function julian(y,m,d){
+  if(m<=2){ y-=1; m+=12; }
+  const A=Math.floor(y/100), B=2-A+Math.floor(A/4);
+  return Math.floor(365.25*(y+4716))+Math.floor(30.6001*(m+1))+d+B-1524.5;
+}
+function sunPosition(jd){
+  const d=jd-2451545.0;
+  const g=fixAngle(357.529+0.98560028*d);
+  const q=fixAngle(280.459+0.98564736*d);
+  const L=fixAngle(q+1.915*sin(g)+0.020*sin(2*g));
+  const e=23.439-0.00000036*d;
+  const RA=fixHour(atan2d(cos(e)*sin(L),cos(L))/15);
+  return { decl: asin(sin(e)*sin(L)), eqt: q/15-RA };
+}
+
+const YONTEMLER = {
+  diyanet:{fajr:18,isha:17},
+  mwl:{fajr:18,isha:17},
+  isna:{fajr:15,isha:15},
+  egypt:{fajr:19.5,isha:17.5},
+  karachi:{fajr:18,isha:18},
+  makkah:{fajr:18.5,ishaMin:90}
+};
+
+/* Bir gün için vakitleri saat (ondalık) olarak hesaplar */
+function vakitleriHesapla(tarih, lat, lng, yontemAdi, asrFaktor){
+  const P = YONTEMLER[yontemAdi] || YONTEMLER.diyanet;
+  const tz = -tarih.getTimezoneOffset()/60;
+  const jd = julian(tarih.getFullYear(), tarih.getMonth()+1, tarih.getDate()) - lng/(15*24);
+
+  const midDay = t => fixHour(12 - sunPosition(jd+t).eqt);
+  const sunAngle = (angle,t,ccw)=>{
+    const decl = sunPosition(jd+t).decl;
+    const x = (-sin(angle) - sin(decl)*sin(lat)) / (cos(decl)*cos(lat));
+    if(x>1||x<-1) return NaN;
+    const v = acos(x)/15;
+    return midDay(t) + (ccw ? -v : v);
+  };
+  const asrTime = (f,t)=>{
+    const decl = sunPosition(jd+t).decl;
+    return sunAngle(-acot(f + tan(Math.abs(lat-decl))), t, false);
+  };
+
+  // T saat cinsinden tutulur; her yinelemede gün kesrine çevrilir (jd+gün kesri)
+  let T = {fajr:5, sunrise:6, dhuhr:12, asr:13, maghrib:18, isha:18};
+  for(let i=0;i<5;i++){
+    const g = {};                              // gün kesri
+    for(const k in T) g[k] = (isNaN(T[k]) ? 18 : T[k]) / 24;
+    T = {
+      fajr:    sunAngle(P.fajr, g.fajr, true),
+      sunrise: sunAngle(0.833,  g.sunrise, true),
+      dhuhr:   midDay(g.dhuhr),
+      asr:     asrTime(asrFaktor, g.asr),
+      maghrib: sunAngle(0.833,  g.maghrib, false),
+      isha:    P.ishaMin!=null ? NaN : sunAngle(P.isha, g.isha, false)
+    };
+    if(P.ishaMin!=null) T.isha = T.maghrib + P.ishaMin/60;
+  }
+  const out={};
+  for(const k in T) out[k] = isNaN(T[k]) ? NaN : fixHour(T[k] + tz - lng/15);
+  return out;
+}
+
+/* ============================ 2. AYARLAR ============================ */
+const SEHIRLER = {
+ "Ulan Batur (Moğolistan)":[47.8864,106.9057,8],
+ "Adana":[37.0000,35.3213],"Adıyaman":[37.7648,38.2786],"Afyonkarahisar":[38.7507,30.5567],
+ "Ağrı":[39.7191,43.0503],"Aksaray":[38.3687,34.0370],"Amasya":[40.6499,35.8353],
+ "Ankara":[39.9334,32.8597],"Antalya":[36.8969,30.7133],"Ardahan":[41.1105,42.7022],
+ "Artvin":[41.1828,41.8183],"Aydın":[37.8560,27.8416],"Balıkesir":[39.6484,27.8826],
+ "Bartın":[41.6344,32.3375],"Batman":[37.8812,41.1351],"Bayburt":[40.2552,40.2249],
+ "Bilecik":[40.1451,29.9799],"Bingöl":[38.8854,40.4980],"Bitlis":[38.3938,42.1232],
+ "Bolu":[40.7350,31.6061],"Burdur":[37.7203,30.2908],"Bursa":[40.1826,29.0665],
+ "Çanakkale":[40.1553,26.4142],"Çankırı":[40.6013,33.6134],"Çorum":[40.5506,34.9556],
+ "Denizli":[37.7765,29.0864],"Diyarbakır":[37.9144,40.2306],"Düzce":[40.8438,31.1565],
+ "Edirne":[41.6818,26.5623],"Elazığ":[38.6810,39.2264],"Erzincan":[39.7500,39.5000],
+ "Erzurum":[39.9000,41.2700],"Eskişehir":[39.7767,30.5206],"Gaziantep":[37.0662,37.3833],
+ "Giresun":[40.9128,38.3895],"Gümüşhane":[40.4386,39.5086],"Hakkâri":[37.5744,43.7408],
+ "Hatay":[36.2024,36.1613],"Iğdır":[39.8880,44.0048],"Isparta":[37.7648,30.5566],
+ "İstanbul":[41.0082,28.9784],"İzmir":[38.4237,27.1428],"Kahramanmaraş":[37.5858,36.9371],
+ "Karabük":[41.2061,32.6204],"Karaman":[37.1759,33.2287],"Kars":[40.6013,43.0975],
+ "Kastamonu":[41.3887,33.7827],"Kayseri":[38.7312,35.4787],"Kırıkkale":[39.8468,33.5153],
+ "Kırklareli":[41.7333,27.2167],"Kırşehir":[39.1425,34.1709],"Kilis":[36.7184,37.1212],
+ "Kocaeli":[40.7654,29.9408],"Konya":[37.8746,32.4932],"Kütahya":[39.4167,29.9833],
+ "Malatya":[38.3552,38.3095],"Manisa":[38.6191,27.4289],"Mardin":[37.3212,40.7245],
+ "Mersin":[36.8121,34.6415],"Muğla":[37.2153,28.3636],"Muş":[38.9462,41.7539],
+ "Nevşehir":[38.6939,34.6857],"Niğde":[37.9667,34.6833],"Ordu":[40.9839,37.8764],
+ "Osmaniye":[37.0682,36.2616],"Rize":[41.0201,40.5234],"Sakarya":[40.7569,30.3783],
+ "Samsun":[41.2867,36.3300],"Siirt":[37.9333,41.9500],"Sinop":[42.0231,35.1531],
+ "Sivas":[39.7477,37.0179],"Şanlıurfa":[37.1591,38.7969],"Şırnak":[37.4187,42.4918],
+ "Tekirdağ":[40.9780,27.5110],"Tokat":[40.3167,36.5500],"Trabzon":[41.0015,39.7178],
+ "Tunceli":[39.3074,39.4388],"Uşak":[38.6823,29.4082],"Van":[38.4891,43.4089],
+ "Yalova":[40.6500,29.2667],"Yozgat":[39.8181,34.8147],"Zonguldak":[41.4564,31.7987]
+};
+
+const VAKITLER = [
+  {id:"fajr",    ad:"İmsak (Sabah)", ezan:true},
+  {id:"sunrise", ad:"Güneş",         ezan:false},
+  {id:"dhuhr",   ad:"Öğle",          ezan:true},
+  {id:"asr",     ad:"İkindi",        ezan:true},
+  {id:"maghrib", ad:"Akşam",         ezan:true},
+  {id:"isha",    ad:"Yatsı",         ezan:true}
+];
+
+/* Diyanet "temkin" payları (gerçek Diyanet verisiyle karşılaştırılarak bulundu) */
+const TEMKIN = {fajr:0, sunrise:-7, dhuhr:5, asr:4, maghrib:7, isha:0};
+const SEHIR_OFFSET = {   // Diyanet'in o şehirde kullandığı özel değerler
+  "Ulan Batur (Moğolistan)":{isha:-6}   // yatsı dışında temkinler Türkiye ile aynı
+};
+const sehirTz = s => (SEHIRLER[s] && SEHIRLER[s][2]) || 3;
+const sehirOffset = s => Object.assign({}, TEMKIN, SEHIR_OFFSET[s]||{});
+
+const VARSAYILAN = {
+  surum:3,
+  sehir:"Ulan Batur (Moğolistan)", lat:47.8864, lng:106.9057,
+  yontem:"diyanet", asr:1, vol:100,
+  cumaMod:"kapali",   // kapali | normal | ozel
+  ytUrl:"",
+  aktif:{fajr:false,dhuhr:true,asr:true,maghrib:true,isha:false},
+  offset:sehirOffset("Ulan Batur (Moğolistan)")
+};
+let AYAR = yukle();
+
+function yukle(){
+  try{
+    const s = JSON.parse(localStorage.getItem("ezanAyar")||"{}");
+    const a = Object.assign({}, VARSAYILAN, s, {
+      aktif:Object.assign({},VARSAYILAN.aktif,s.aktif||{}),
+      offset:Object.assign({},VARSAYILAN.offset,s.offset||{})
+    });
+    if(!s.surum || s.surum < 3){            // yeni varsayılanlara bir kez geç
+      a.aktif   = Object.assign({}, VARSAYILAN.aktif);
+      a.cumaMod = VARSAYILAN.cumaMod;
+      a.sehir   = VARSAYILAN.sehir;
+      a.lat     = VARSAYILAN.lat;
+      a.lng     = VARSAYILAN.lng;
+      a.offset  = sehirOffset(VARSAYILAN.sehir);
+      a.surum   = 3;
+      try{ localStorage.setItem("ezanAyar", JSON.stringify(a)); }catch(e){}
+    }
+    return a;
+  }catch(e){ return JSON.parse(JSON.stringify(VARSAYILAN)); }
+}
+/* Cuma günü öğle vakti okunacak mı? */
+function cumaAtla(vakitId, tarih){
+  return vakitId==="dhuhr" && tarih.getDay()===5 && AYAR.cumaMod==="kapali";
+}
+function kaydet(){ try{ localStorage.setItem("ezanAyar", JSON.stringify(AYAR)); }catch(e){} }
+
+/* ============================ 3. SES DEPOSU (IndexedDB) ============================ */
+let db=null, depoHatasi=false;
+const sesler = {};      // anahtar -> {name, blob, url}
+
+function dbAc(){
+  return new Promise(res=>{
+    let req;
+    try{ req = indexedDB.open("ezanDB",1); }catch(e){ depoHatasi=true; return res(null); }
+    req.onupgradeneeded = e => {
+      const d = e.target.result;
+      if(!d.objectStoreNames.contains("ses")) d.createObjectStore("ses");
+    };
+    req.onsuccess = e => res(e.target.result);
+    req.onerror = () => { depoHatasi=true; res(null); };
+    setTimeout(()=>res(req.result||null), 4000);
+  });
+}
+function dbYaz(key,val){
+  return new Promise(res=>{
+    if(!db) return res(false);
+    try{
+      const tx = db.transaction("ses","readwrite");
+      tx.objectStore("ses").put(val,key);
+      tx.oncomplete=()=>res(true); tx.onerror=()=>res(false);
+    }catch(e){ res(false); }
+  });
+}
+function dbSil(key){
+  return new Promise(res=>{
+    if(!db) return res(false);
+    try{
+      const tx = db.transaction("ses","readwrite");
+      tx.objectStore("ses").delete(key);
+      tx.oncomplete=()=>res(true); tx.onerror=()=>res(false);
+    }catch(e){ res(false); }
+  });
+}
+function dbOku(key){
+  return new Promise(res=>{
+    if(!db) return res(null);
+    try{
+      const r = db.transaction("ses","readonly").objectStore("ses").get(key);
+      r.onsuccess=()=>res(r.result||null); r.onerror=()=>res(null);
+    }catch(e){ res(null); }
+  });
+}
+
+async function sesYukle(key, file){
+  const kayit = { name:file.name, blob:file, type:file.type };
+  if(sesler[key] && sesler[key].url) URL.revokeObjectURL(sesler[key].url);
+  sesler[key] = { name:file.name, blob:file, url:URL.createObjectURL(file) };
+  const ok = await dbYaz(key, kayit);
+  if(!ok) depoHatasi = true;
+  sesArayuzYenile(); depoUyari();
+  log("Ses yüklendi → " + etiket(key) + " : " + file.name);
+}
+async function sesSil(key){
+  if(sesler[key] && sesler[key].url) URL.revokeObjectURL(sesler[key].url);
+  delete sesler[key];
+  await dbSil(key);
+  sesArayuzYenile();
+  log("Ses silindi → " + etiket(key));
+}
+function etiket(key){
+  if(key==="genel") return "Genel ezan";
+  if(key==="cuma")  return "Cuma öğle";
+  const v = VAKITLER.find(v=>v.id===key);
+  return v ? v.ad : key;
+}
+function sesBul(vakitId, tarih){
+  if(vakitId==="dhuhr" && tarih.getDay()===5 && AYAR.cumaMod==="ozel" && sesler.cuma) return sesler.cuma;
+  return sesler[vakitId] || sesler.genel || null;
+}
+
+/* ============================ 4. OYNATICI ============================ */
+const player = new Audio();
+player.preload = "auto";
+let sistemAcik = false, suAnCaliyor = null;
+
+function sessizWav(){
+  const sr=8000, n=Math.floor(sr*0.12), buf=new ArrayBuffer(44+n*2), dv=new DataView(buf);
+  const str=(o,s)=>{ for(let i=0;i<s.length;i++) dv.setUint8(o+i, s.charCodeAt(i)); };
+  str(0,"RIFF"); dv.setUint32(4,36+n*2,true); str(8,"WAVE"); str(12,"fmt ");
+  dv.setUint32(16,16,true); dv.setUint16(20,1,true); dv.setUint16(22,1,true);
+  dv.setUint32(24,sr,true); dv.setUint32(28,sr*2,true); dv.setUint16(32,2,true); dv.setUint16(34,16,true);
+  str(36,"data"); dv.setUint32(40,n*2,true);
+  return URL.createObjectURL(new Blob([buf],{type:"audio/wav"}));
+}
+
+async function sistemiBaslat(sessiz){
+  try{
+    player.src = sessizWav();
+    player.volume = 0.01;
+    await player.play();
+    player.pause(); player.currentTime = 0;
+    player.volume = AYAR.vol/100;
+    sistemAcik = true;
+    bannerGuncelle();
+    log(sessiz ? "✅ Sistem kendiliğinden başlatıldı — otomatik yayın aktif."
+              : "✅ Sistem başlatıldı — otomatik yayın aktif.");
+    ekraniAcikTut();
+    // YouTube yedeği varsa oynatıcıyı bu tıklamayla "ısıt" (otomatik çalma izni için)
+    try{
+      if(ytHazir && ytPlayer){
+        ytPlayer.mute(); ytPlayer.playVideo();
+        setTimeout(()=>{ try{ ytPlayer.pauseVideo(); ytPlayer.seekTo(0); ytPlayer.unMute(); }catch(e){} }, 700);
+      }
+    }catch(e){}
+  }catch(e){
+    sistemAcik = false;
+    if(sessiz) log("Kendiliğinden başlatılamadı — SİSTEMİ BAŞLAT butonuna basın.");
+    else bannerHata("Ses açılamadı: " + (e.message||e) + " — butona tekrar basmayı deneyin.");
+  }
+}
+
+function barGoster(metin){
+  document.getElementById("playingTxt").textContent = metin;
+  document.getElementById("playingBar").classList.add("show");
+}
+
+/* ---- YouTube yedek oynatıcı (sadece hiç ses dosyası yoksa kullanılır) ---- */
+let ytPlayer=null, ytHazir=false, ytDenendi=false;
+function ytId(url){
+  const m = String(url||"").match(/(?:youtu\.be\/|[?&]v=|embed\/|shorts\/|live\/)([A-Za-z0-9_-]{11})/);
+  return m ? m[1] : "";
+}
+function ytDurumYaz(t){ const e=$("ytDurum"); if(e) e.textContent=t; log(t); }
+function ytYukle(){
+  const id = ytId(AYAR.ytUrl);
+  if(!id || ytDenendi) return;
+  ytDenendi = true;
+  const kur = ()=>{
+    try{
+      ytPlayer = new YT.Player("ytKutu", {
+        videoId:id, playerVars:{autoplay:0, controls:0, playsinline:1, rel:0},
+        events:{ onReady: ()=>{
+            ytHazir = true;
+            try{ ytPlayer.getIframe().allow = "autoplay"; }catch(e){}
+            ytDurumYaz("✓ YouTube oynatıcı hazır.");
+          },
+          onError: e => ytDurumYaz("⚠️ YouTube hata kodu "+(e&&e.data)+" — video oynatılamıyor olabilir.")
+        }
+      });
+    }catch(e){ ytDurumYaz("⚠️ YouTube oynatıcı açılamadı: "+(e.message||e)); }
+  };
+  if(window.YT && window.YT.Player){ kur(); return; }
+  window.onYouTubeIframeAPIReady = kur;
+  const s = document.createElement("script");
+  s.src = "https://www.youtube.com/iframe_api";
+  s.onerror = ()=> ytDurumYaz("⚠️ YouTube yüklenemedi — internet yok veya bu sürümde engelli. Mp3 yükleyin.");
+  document.head.appendChild(s);
+  setTimeout(()=>{ if(!ytHazir) ytDurumYaz("⚠️ YouTube oynatıcı hâlâ hazır değil. Güvenli yol: ezanı mp3 olarak yükleyin."); }, 12000);
+}
+function ytCal(baslik){
+  const id = ytId(AYAR.ytUrl);
+  if(!id) return false;
+  if(!ytHazir || !ytPlayer){ ytDurumYaz("⚠️ "+baslik+" okunamadı: YouTube oynatıcı hazır değil."); return false; }
+  try{
+    ytPlayer.setVolume(AYAR.vol);
+    ytPlayer.unMute();
+    ytPlayer.loadVideoById(id);
+    suAnCaliyor = baslik;
+    barGoster("🔊 " + baslik + " okunuyor… (YouTube)");
+    log("📢 " + baslik + " başlatıldı (YouTube)");
+    return true;
+  }catch(e){ log("⚠️ YouTube çalma hatası: "+(e.message||e)); return false; }
+}
+
+function cal(ses, baslik){
+  if(!ses){
+    if(ytCal(baslik)) return;
+    log("⚠️ " + baslik + " için ses dosyası yok, çalınmadı.");
+    return;
+  }
+  try{
+    player.src = ses.url;
+    player.volume = AYAR.vol/100;
+    const p = player.play();
+    if(p && p.catch) p.catch(e=>log("⚠️ Çalma hatası: " + (e.message||e)));
+    suAnCaliyor = baslik;
+    barGoster("🔊 " + baslik + " okunuyor…");
+    log("📢 " + baslik + " başlatıldı (" + ses.name + ")");
+  }catch(e){ log("⚠️ Çalma hatası: " + (e.message||e)); }
+}
+function durdur(){
+  try{ player.pause(); player.currentTime=0; }catch(e){}
+  try{ if(ytPlayer && ytHazir) ytPlayer.stopVideo(); }catch(e){}
+  document.getElementById("playingBar").classList.remove("show");
+  if(suAnCaliyor){ log("⏹ " + suAnCaliyor + " durduruldu."); suAnCaliyor=null; }
+}
+player.addEventListener("ended", ()=>{
+  document.getElementById("playingBar").classList.remove("show");
+  if(suAnCaliyor){ log("✔ " + suAnCaliyor + " tamamlandı."); suAnCaliyor=null; }
+});
+
+let wakeLock=null;
+async function ekraniAcikTut(){
+  try{
+    if("wakeLock" in navigator){
+      wakeLock = await navigator.wakeLock.request("screen");
+      document.addEventListener("visibilitychange", async ()=>{
+        if(document.visibilityState==="visible"){
+          try{ wakeLock = await navigator.wakeLock.request("screen"); }catch(e){}
+        }
+      });
+    }
+  }catch(e){}
+}
+
+/* ============================ 5. ZAMANLAYICI ============================ */
+let bugunStr="", bugunVakit=null, okunanlar=okunanlariYukle();
+
+function gunAnahtari(d){ return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate(); }
+function okunanlariYukle(){
+  try{
+    const o = JSON.parse(localStorage.getItem("ezanOkunan")||"{}");
+    if(o.gun === gunAnahtari(new Date())) return o;
+  }catch(e){}
+  return {gun:gunAnahtari(new Date()), liste:{}};
+}
+function okunduIsaretle(id){
+  okunanlar.liste[id]=true;
+  try{ localStorage.setItem("ezanOkunan", JSON.stringify(okunanlar)); }catch(e){}
+}
+
+function vakitTarihi(h, gun){
+  if(isNaN(h)) return null;
+  const d = new Date(gun.getFullYear(), gun.getMonth(), gun.getDate());
+  d.setSeconds(0,0);
+  d.setMinutes(Math.round(h*60));
+  return d;
+}
+
+function gunuHazirla(now){
+  const k = gunAnahtari(now);
+  if(k!==bugunStr){
+    bugunStr = k;
+    bugunVakit = vakitleriHesapla(now, AYAR.lat, AYAR.lng, AYAR.yontem, AYAR.asr);
+    if(okunanlar.gun!==k){ okunanlar = {gun:k, liste:{}}; try{localStorage.setItem("ezanOkunan",JSON.stringify(okunanlar));}catch(e){} }
+    log("📅 " + now.toLocaleDateString("tr-TR") + " vakitleri hesaplandı.");
+    vakitKartlariCiz();
+  }
+}
+function vakitAnlari(now){
+  const liste=[];
+  for(const v of VAKITLER){
+    let d = vakitTarihi(bugunVakit[v.id], now);
+    if(d) d = new Date(d.getTime() + (AYAR.offset[v.id]||0)*60000);
+    liste.push({...v, zaman:d});
+  }
+  return liste;
+}
+
+function tick(){
+  const now = new Date();
+  gunuHazirla(now);
+  saatCiz(now);
+  const liste = vakitAnlari(now);
+  kartlariGuncelle(liste, now);
+  siradakiGoster(liste, now);
+
+  if(!sistemAcik) return;
+  for(const v of liste){
+    if(!v.ezan || !v.zaman) continue;
+    if(!AYAR.aktif[v.id]) continue;
+    if(cumaAtla(v.id, now)) continue;
+    if(okunanlar.liste[v.id]) continue;
+    const fark = now - v.zaman;
+    if(fark >= 0 && fark < 120000){          // vakit girdi, 2 dk içinde
+      okunduIsaretle(v.id);
+      cal(sesBul(v.id, now), v.ad + " ezanı");
+    } else if(fark >= 120000){                // gecikmiş: çalma, sadece işaretle
+      okunduIsaretle(v.id);
+    }
+  }
+}
+
+/* ============================ 6. ARAYÜZ ============================ */
+const $ = id => document.getElementById(id);
+const iki = n => String(n).padStart(2,"0");
+const saatStr = d => d ? iki(d.getHours())+":"+iki(d.getMinutes()) : "--:--";
+
+function log(msg){
+  const el=$("log"); const d=document.createElement("div");
+  d.textContent = "["+new Date().toLocaleTimeString("tr-TR")+"] "+msg;
+  el.insertBefore(d, el.firstChild);
+  while(el.childNodes.length>200) el.removeChild(el.lastChild);
+}
+
+function saatCiz(now){
+  $("clock").firstChild.nodeValue = iki(now.getHours())+":"+iki(now.getMinutes());
+  $("sec").textContent = iki(now.getSeconds());
+  $("dateline").textContent = now.toLocaleDateString("tr-TR",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
+}
+
+function vakitKartlariCiz(){
+  $("vakitler").innerHTML = VAKITLER.map(v=>`
+    <div class="vakit" id="k_${v.id}">
+      <div class="ad">${v.ad}</div>
+      <div class="saat" id="s_${v.id}">--:--</div>
+      <div class="durum" id="du_${v.id}"></div>
+    </div>`).join("");
+  const tzVar = -new Date().getTimezoneOffset()/60;
+  const tzOlmasi = sehirTz(AYAR.sehir);
+  let s = AYAR.sehir + " · " + AYAR.lat.toFixed(4) + ", " + AYAR.lng.toFixed(4) +
+    " · " + ($("yontem").selectedOptions[0]?$("yontem").selectedOptions[0].text:AYAR.yontem) +
+    " · bilgisayar saat dilimi: UTC" + (tzVar>=0?"+":"") + tzVar;
+  $("konumBilgi").innerHTML = s;
+  if(SEHIRLER[AYAR.sehir] && Math.abs(tzVar - tzOlmasi) > 0.01){
+    $("konumBilgi").innerHTML = s +
+      '<br><b style="color:#f0b429">⚠️ Bilgisayarın saat dilimi bu şehirle uyuşmuyor (UTC+' + tzOlmasi +
+      ' olmalı). Windows saat ayarlarından saat dilimini düzeltin, yoksa ezan yanlış saatte okunur.</b>';
+  }
+}
+
+function kartlariGuncelle(liste, now){
+  for(const v of liste){
+    const s=$("s_"+v.id), du=$("du_"+v.id), k=$("k_"+v.id);
+    if(!s) continue;
+    s.textContent = saatStr(v.zaman);
+    k.classList.toggle("passed", !!(v.zaman && now>v.zaman));
+    if(!v.ezan){ du.innerHTML='<span class="dot off"></span>ezan yok'; continue; }
+    if(cumaAtla(v.id, now)){ du.innerHTML='<span class="dot off"></span>Cuma — okunmaz'; continue; }
+    const acik = AYAR.aktif[v.id];
+    const okundu = okunanlar.liste[v.id];
+    du.innerHTML = '<span class="dot '+(acik?"on":"off")+'"></span>' +
+      (!acik ? "kapalı" : (okundu ? "okundu" : "bekliyor"));
+  }
+}
+
+function siradakiGoster(liste, now){
+  let hedef=null;
+  for(const v of liste){ if(v.zaman && v.zaman>now){ hedef=v; break; } }
+  for(const k of VAKITLER){ const el=$("k_"+k.id); if(el) el.classList.remove("active"); }
+  if(!hedef){
+    const yarin = new Date(now.getTime()+86400000);
+    const t = vakitleriHesapla(yarin, AYAR.lat, AYAR.lng, AYAR.yontem, AYAR.asr);
+    let d = vakitTarihi(t.fajr, yarin);
+    if(d) d = new Date(d.getTime()+(AYAR.offset.fajr||0)*60000);
+    $("nextLine").innerHTML = "Sıradaki: <b>İmsak (yarın)</b> " + saatStr(d) +
+      " &nbsp;·&nbsp; kalan <span class='countdown'>"+kalan(d-now)+"</span>";
+    return;
+  }
+  const el=$("k_"+hedef.id); if(el) el.classList.add("active");
+  $("nextLine").innerHTML = "Sıradaki: <b>"+hedef.ad+"</b> "+saatStr(hedef.zaman)+
+    " &nbsp;·&nbsp; kalan <span class='countdown'>"+kalan(hedef.zaman-now)+"</span>";
+}
+function kalan(ms){
+  if(ms<0) ms=0;
+  const t=Math.floor(ms/1000);
+  return iki(Math.floor(t/3600))+":"+iki(Math.floor(t%3600/60))+":"+iki(t%60);
+}
+
+function bannerGuncelle(){
+  const b=$("banner"), t=$("bannerTxt"), btn=$("startBtn");
+  if(sistemAcik){
+    b.className="banner ok";
+    t.innerHTML="<b>Sistem çalışıyor.</b> Vakit girdiğinde ezan otomatik okunacak. Bu sayfayı kapatmayın.";
+    btn.textContent="✓ ÇALIŞIYOR"; btn.disabled=true;
+  }else{
+    b.className="banner warn";
+    t.innerHTML="<b>Sistem kapalı.</b> Otomatik yayının çalışması için aşağıdaki butona bir kez basmanız gerekir (tarayıcı kuralı).";
+    btn.textContent="▶ SİSTEMİ BAŞLAT"; btn.disabled=false;
+  }
+}
+function bannerHata(msg){
+  $("banner").className="banner err"; $("bannerTxt").innerHTML="<b>Hata:</b> "+msg;
+  $("startBtn").disabled=false; log("⚠️ "+msg);
+}
+function depoUyari(){
+  if(depoHatasi && !$("depoNot")){
+    const d=document.createElement("div");
+    d.id="depoNot"; d.className="hint"; d.style.color="#f3dfae";
+    d.textContent="⚠️ Bu tarayıcı ses dosyalarını kalıcı saklayamıyor (dosya:// ile açılmış olabilir). "+
+      "Ses dosyalarını her açılışta yeniden seçmeniz gerekir.";
+    $("sesPanel").appendChild(d);
+  }
+}
+
+/* ---- ses tablosu ---- */
+function sesTabloCiz(){
+  $("sesTablo").innerHTML = VAKITLER.filter(v=>v.ezan).map(v=>`
+    <tr>
+      <td><b>${v.ad}</b></td>
+      <td><input type="checkbox" class="akt" data-id="${v.id}" style="width:auto" ${AYAR.aktif[v.id]?"checked":""}></td>
+      <td>
+        <label class="filebtn" for="f_${v.id}">📁 Seç</label>
+        <input type="file" id="f_${v.id}" class="vf" data-id="${v.id}" accept="audio/*">
+        <span class="fname nofile" id="n_${v.id}">genel kayıt kullanılacak</span>
+        <button class="mini tdinle" data-id="${v.id}">▶</button>
+        <button class="mini tsil" data-id="${v.id}">✕</button>
+      </td>
+      <td><input type="number" class="off" data-id="${v.id}" value="${AYAR.offset[v.id]||0}" step="1"> dk</td>
+    </tr>`).join("");
+
+  document.querySelectorAll(".akt").forEach(c=>c.onchange=e=>{
+    AYAR.aktif[e.target.dataset.id]=e.target.checked; kaydet();
+    log((e.target.checked?"Açıldı":"Kapatıldı")+" → "+etiket(e.target.dataset.id));
+  });
+  document.querySelectorAll(".vf").forEach(i=>i.onchange=e=>{
+    if(e.target.files[0]) sesYukle(e.target.dataset.id, e.target.files[0]);
+  });
+  document.querySelectorAll(".tdinle").forEach(b=>b.onclick=e=>{
+    const id=e.target.dataset.id;
+    cal(sesBul(id,new Date()), etiket(id)+" (deneme)");
+  });
+  document.querySelectorAll(".tsil").forEach(b=>b.onclick=e=>sesSil(e.target.dataset.id));
+  document.querySelectorAll(".off").forEach(i=>i.onchange=e=>{
+    AYAR.offset[e.target.dataset.id] = parseInt(e.target.value||"0",10)||0;
+    kaydet(); bugunStr=""; log("Dakika düzeltmesi güncellendi → "+etiket(e.target.dataset.id)+": "+e.target.value+" dk");
+  });
+  sesArayuzYenile();
+}
+function sesArayuzYenile(){
+  const g=$("n_genel");
+  if(sesler.genel){ g.textContent=sesler.genel.name; g.classList.remove("nofile"); }
+  else{ g.textContent="dosya seçilmedi"; g.classList.add("nofile"); }
+  const c=$("n_cuma");
+  if(sesler.cuma){ c.textContent=sesler.cuma.name; c.classList.remove("nofile"); }
+  else{ c.textContent="dosya seçilmedi"; c.classList.add("nofile"); }
+  for(const v of VAKITLER){
+    const el=$("n_"+v.id); if(!el) continue;
+    if(sesler[v.id]){ el.textContent=sesler[v.id].name; el.classList.remove("nofile"); }
+    else{ el.textContent="genel kayıt kullanılacak"; el.classList.add("nofile"); }
+  }
+}
+
+/* ---- Diyanet takviminden otomatik düzeltme ---- */
+function diyanetAlanCiz(){
+  $("diyanetAlan").innerHTML = VAKITLER.map(v=>`
+    <div class="f">
+      <label>${v.ad}</label>
+      <input type="time" class="dnt" data-id="${v.id}" step="60">
+    </div>`).join("");
+}
+function hamVakit(id, gun){
+  const t = vakitleriHesapla(gun, AYAR.lat, AYAR.lng, AYAR.yontem, AYAR.asr);
+  return vakitTarihi(t[id], gun);   // düzeltmesiz
+}
+function diyanetUygula(){
+  const now = new Date();
+  const sonuc = [];
+  document.querySelectorAll(".dnt").forEach(inp=>{
+    const val = inp.value;
+    if(!val) return;
+    const id = inp.dataset.id;
+    const [h,m] = val.split(":").map(Number);
+    if(isNaN(h)||isNaN(m)) return;
+    const ham = hamVakit(id, now);
+    if(!ham) return;
+    const hedef = new Date(now.getFullYear(), now.getMonth(), now.getDate(), h, m, 0, 0);
+    let fark = Math.round((hedef - ham)/60000);
+    if(fark > 120) fark -= 1440;
+    if(fark < -120) fark += 1440;
+    if(Math.abs(fark) > 120){ sonuc.push(etiket(id)+": fark çok büyük, atlandı"); return; }
+    AYAR.offset[id] = fark;
+    sonuc.push(etiket(id)+": "+(fark>0?"+":"")+fark+" dk");
+  });
+  if(!sonuc.length){ $("diyanetSonuc").textContent = "Hiçbir vakit girilmedi."; return; }
+  kaydet(); bugunStr=""; sesTabloCiz(); vakitKartlariCiz();
+  $("diyanetSonuc").innerHTML = "✓ Düzeltmeler uygulandı → " + sonuc.join(" · ");
+  log("🎯 Diyanet takvimine göre ayarlandı: " + sonuc.join(", "));
+}
+function diyanetSifirla(){
+  AYAR.offset = sehirOffset(AYAR.sehir);
+  kaydet(); bugunStr=""; sesTabloCiz(); vakitKartlariCiz();
+  document.querySelectorAll(".dnt").forEach(i=>i.value="");
+  $("diyanetSonuc").textContent = "Diyanet temkin varsayılanlarına dönüldü.";
+  log("Dakika düzeltmeleri Diyanet temkin varsayılanlarına döndürüldü.");
+}
+
+/* ---- ayar formu ---- */
+function ayarFormuCiz(){
+  const sel=$("sehir");
+  sel.innerHTML = Object.keys(SEHIRLER).map(s=>`<option ${s===AYAR.sehir?"selected":""}>${s}</option>`).join("")
+    + `<option value="__ozel" ${!SEHIRLER[AYAR.sehir]?"selected":""}>Diğer / elle gir</option>`;
+  $("lat").value=AYAR.lat; $("lng").value=AYAR.lng;
+  $("yontem").value=AYAR.yontem; $("mezhep").value=String(AYAR.asr);
+  $("vol").value=AYAR.vol; $("volTxt").textContent=AYAR.vol+"%";
+  $("cumaMod").value=AYAR.cumaMod;
+  $("cumaRow").style.display = AYAR.cumaMod==="ozel" ? "flex" : "none";
+}
+function ayarDegisti(){ kaydet(); bugunStr=""; vakitKartlariCiz(); }
+
+/* ============================ 7. BAŞLANGIÇ ============================ */
+(async function init(){
+  ayarFormuCiz();
+  vakitKartlariCiz();
+  sesTabloCiz();
+  diyanetAlanCiz();
+  bannerGuncelle();
+
+  db = await dbAc();
+  if(!db) depoHatasi = true;
+  for(const key of ["genel","cuma", ...VAKITLER.map(v=>v.id)]){
+    const r = await dbOku(key);
+    if(r && r.blob){ sesler[key] = { name:r.name, blob:r.blob, url:URL.createObjectURL(r.blob) }; }
+  }
+  sesArayuzYenile(); depoUyari();
+  if(sesler.genel || Object.keys(sesler).length) log("Kayıtlı ses dosyaları yüklendi ("+Object.keys(sesler).length+" adet).");
+
+  $("startBtn").onclick = () => sistemiBaslat(false);
+
+  $("kopyalaKisayol").onclick = async () => {
+    const m = $("kisayolKod").textContent.trim();
+    try{ await navigator.clipboard.writeText(m); $("kopyaDurum").textContent = "✓ kopyalandı"; }
+    catch(e){
+      const r = document.createRange(); r.selectNodeContents($("kisayolKod"));
+      const s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
+      $("kopyaDurum").textContent = "seçildi — Ctrl+C ile kopyalayın";
+    }
+    setTimeout(()=>{ $("kopyaDurum").textContent=""; }, 4000);
+  };
+  $("stopBtn").onclick  = durdur;
+  $("fsBtn").onclick = ()=>{ try{ document.documentElement.requestFullscreen(); }catch(e){} };
+
+  $("f_genel").onchange = e => { if(e.target.files[0]) sesYukle("genel", e.target.files[0]); };
+  $("t_genel").onclick  = () => cal(sesler.genel, "Genel ezan (deneme)");
+  $("d_genel").onclick  = () => sesSil("genel");
+  $("f_cuma").onchange  = e => { if(e.target.files[0]) sesYukle("cuma", e.target.files[0]); };
+  $("t_cuma").onclick   = () => cal(sesler.cuma, "Cuma kaydı (deneme)");
+  $("ytUrl").value = AYAR.ytUrl || "";
+  if(AYAR.ytUrl) ytYukle();
+  $("ytKaydet").onclick = () => {
+    const url = $("ytUrl").value.trim();
+    const id = ytId(url);
+    if(url && !id){ ytDurumYaz("⚠️ Geçersiz YouTube bağlantısı."); return; }
+    AYAR.ytUrl = url; kaydet();
+    if(!url){ ytDurumYaz("YouTube bağlantısı kaldırıldı."); return; }
+    ytDenendi = false; ytHazir = false; ytPlayer = null;
+    ytDurumYaz("YouTube bağlantısı kaydedildi (video: "+id+"), oynatıcı hazırlanıyor…");
+    ytYukle();
+  };
+  $("ytDene").onclick = () => { if(!ytCal("YouTube denemesi")) ytDurumYaz("⚠️ Çalınamadı — önce bağlantıyı kaydedin ve oynatıcının hazır olmasını bekleyin."); };
+
+  $("cumaMod").onchange = e => {
+    AYAR.cumaMod = e.target.value; kaydet();
+    $("cumaRow").style.display = AYAR.cumaMod==="ozel" ? "flex" : "none";
+    log("Cuma öğle ayarı: " + e.target.selectedOptions[0].text);
+  };
+
+  $("sehir").onchange = e => {
+    const v=e.target.value;
+    if(SEHIRLER[v]){
+      AYAR.sehir=v; AYAR.lat=SEHIRLER[v][0]; AYAR.lng=SEHIRLER[v][1];
+      AYAR.offset = sehirOffset(v);
+      $("lat").value=AYAR.lat; $("lng").value=AYAR.lng;
+      log("Şehir: "+v+" — Diyanet temkin payları uygulandı.");
+      sesTabloCiz();
+    }
+    else AYAR.sehir="Özel konum";
+    ayarDegisti();
+  };
+  $("lat").onchange = e => { AYAR.lat=parseFloat(e.target.value)||AYAR.lat; ayarDegisti(); };
+  $("lng").onchange = e => { AYAR.lng=parseFloat(e.target.value)||AYAR.lng; ayarDegisti(); };
+  $("yontem").onchange = e => { AYAR.yontem=e.target.value; ayarDegisti(); log("Yöntem: "+e.target.selectedOptions[0].text); };
+  $("mezhep").onchange = e => { AYAR.asr=parseInt(e.target.value,10); ayarDegisti(); };
+  $("vol").oninput = e => { AYAR.vol=parseInt(e.target.value,10); $("volTxt").textContent=AYAR.vol+"%";
+    player.volume=AYAR.vol/100; kaydet(); };
+
+  $("diyanetUygula").onclick = diyanetUygula;
+  $("diyanetSifirla").onclick = diyanetSifirla;
+
+  $("testBtn").onclick = () => {
+    try{
+      const ctx = new (window.AudioContext||window.webkitAudioContext)();
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.frequency.value = 660; g.gain.value = (AYAR.vol/100)*0.25;
+      o.connect(g); g.connect(ctx.destination); o.start();
+      setTimeout(()=>{ o.stop(); ctx.close(); }, 700);
+      log("🔈 Ses çıkış testi yapıldı — hoparlörden bip sesi duymalısınız.");
+    }catch(e){ log("⚠️ Test sesi üretilemedi: "+(e.message||e)); }
+  };
+  $("simdiOkut").onclick = () => {
+    const now=new Date();
+    const liste=vakitAnlari(now);
+    let son=liste.filter(v=>v.ezan&&v.zaman&&v.zaman<=now).pop();
+    const id = son ? son.id : "dhuhr";
+    cal(sesBul(id, now), etiket(id)+" ezanı (elle)");
+  };
+
+  window.addEventListener("beforeunload", e => {
+    if(sistemAcik){ e.preventDefault(); e.returnValue=""; }
+  });
+
+  tick();
+  setInterval(tick, 1000);
+  log("Uygulama hazır. Ezan kaydını yükleyip SİSTEMİ BAŞLAT'a basın.");
+
+  // Chrome otomatik çalmaya izin verecek şekilde açıldıysa kimse tıklamadan başla
+  setTimeout(()=>{ if(!sistemAcik) sistemiBaslat(true); }, 1500);
+})();
+</script>
+</body>
+</html>
