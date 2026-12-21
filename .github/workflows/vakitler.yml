@@ -1,0 +1,28 @@
+name: Ulan Batur Diyanet takvimi
+on:
+  schedule:
+    - cron: '17 22 * * *'
+  workflow_dispatch:
+  push:
+    paths:
+      - 'scripts/update_calendar.py'
+      - '.github/workflows/vakitler.yml'
+permissions:
+  contents: write
+concurrency: ulan-batur-calendar
+jobs:
+  update:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/update_calendar.py
+      - name: Doğrulanmış takvimi kaydet
+        run: |
+          if git diff --quiet -- ulan-batur.json; then exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add ulan-batur.json
+          git commit -m "Ulan Batur Diyanet takvimini güncelle"
+          git push origin HEAD:main
