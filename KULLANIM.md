@@ -1,81 +1,24 @@
-# Otomatik Ezan Sistemi — Kurulum
+# Ulan Batur mescit yayını • Windows 11
 
-Cami hoparlör sistemine bağlı bilgisayarda çalışan, vakit girdiğinde yüklediğiniz
-imam kaydını otomatik çalan tek dosyalık uygulama.
+Bu program yalnızca Ulan Batur için çalışır. Pazartesi–perşembe öğle, ikindi, akşam, cuma yalnızca ikindi ve akşam okunur. Cuma öğlesi, cumartesi, pazar, sabah ve yatsı için yayın yapılmaz. Güneşte de ses verilmez. Takvimin son günü ana ekranda gösterilir.
 
-## Kurulum (5 dakika)
+## İlk kurulum
 
-1. `index.html` dosyasını bilgisayarın masaüstüne kopyalayın, çift tıklayıp tarayıcıda açın.
-2. **Konum ve Vakit Ayarları** → şehir hazır olarak **Ulan Batur (Moğolistan)** gelir.
-3. **Diyanet Takvimine Göre Ayarla** → caminizin takvimindeki bugünün vakitlerini yazıp
-   "Farkı hesapla ve uygula" deyin. (Bir kez yapılır, kalıcıdır.)
-4. **Ezan Kayıtları** → imamın ezan kaydını "Genel ezan kaydı" olarak seçin.
-   İsterseniz her vakit için ayrı kayıt da yükleyebilirsiniz.
-5. **SİSTEMİ BAŞLAT** butonuna basın. Yeşil "Sistem çalışıyor" yazısını görün.
-6. Sayfayı tam ekran yapıp açık bırakın.
+1. ZIP paketinde Tümünü ayıkla'yı seçin. Mescit.exe dosyasını çalıştırın. Program imzasızdır. Windows engellerse güvenlik ayarlarını kapatmayın. Kodu veya kaynağı kontrol edin. Yönetici izni gerekmez.
+2. Bilgisayarı prize bağlayın. Saati otomatik eşitleyin. Windows oturumu açık kalsın. Ekran kilitlenebilir. İlk denemede kapağı açık tutun. Bilgisayarı kapatmayın, oturumu kapatmayın ve hazırda bekletmeyin.
+3. İlk ses kontrolünde amfiyi kapalı tutun veya önce kulaklık kullanın. Laptopun kulaklık çıkışını yalnızca amfinin AUX / LINE IN girişine bağlayın. Hoparlör kablosuna veya diyafon hattına doğrudan bağlamayın. Windows Ayarlar → Sistem → Ses bölümünden varsayılan çıkış olarak kablolu çıkışı seçin. Çıkış aygıtını değiştirecekseniz önce otomasyonu durdurun.
+4. Windows bildirim seslerini ve sistem seslerini kapatın. Diğer sesli uygulamaları ve web yayınını kapatın. Yayın sırasında sistem sesi açık olduğundan başka uygulamaların sesi de amfiye gidebilir. Program fiziksel amfiyi kapatmaz. Amfinin sesini önce en düşük seviyeye alın.
+5. Mescit.exe içinde ezan sesini düşük tutarak “Başlat ve sessize al” düğmesine basın. Program varsayılan Windows çıkışını sessize alır ve yayın bitince tekrar sessize geçirir. Başlangıç ayarı %20’dir. Durdurduğunuzda ses kapalı kalır. Program dışında sesi açmak isterseniz önce amfiyi ayırın.
+6. “Sessiz uyku testi” düğmesine basıp onaylayın. İki dakika boyunca bilgisayara dokunmayın. Ekran karanlık kalabilir. Üç dakika sonra ekranı açıp pencerenin altındaki test sonucuna bakın. Hiç uyanmazsa güç düğmesine kısa basın. Başarılı bir testten sonra “Uykuya geç” etkinleşir. Yakın bir vakit varsa test ve uyku düğmeleri geçici olarak kapanır.
+7. “Uykuya geç” düğmesini seçin. Laptop uyur. Her yayından iki dakika önce uyanması için Windows’a zamanlayıcı kurulur. Program ezan vaktini bekler, yerel kaydı çalar, sesi kapatır ve bir sonraki vakti ayarlayıp tekrar uyku ister. Fare veya klavye kullanırsanız, amfi çıkışı değişirse veya fiş çekilirse yeniden uyutma iptal edilebilir. Durumu ekrandan kontrol edin.
+8. İlk gerçek yayını ve tekrar uykuya geçişi yerinde gözlemleyin. Windows güncellemesi, yeniden başlatma veya programın kapatılmasından sonra Mescit.exe dosyasını yeniden açıp otomasyonu başlatın. Aynı gün aynı vakti ikinci defa çalmaz. 10 saniyeden fazla geciken vakitler sonradan okunmaz.
 
-## Önemli
+## Uyanmazsa
 
-- Bilgisayar uyku moduna girmemeli: Windows → Ayarlar → Sistem → Güç →
-  ekran ve uyku sürelerini **Asla** yapın.
-- Sayfa kapatılırsa otomatik yayın durur.
-- Laptop'ın ses çıkışı (kulaklık girişi) amfiye bağlı olmalı, ses seviyesi açık olmalı.
-- Vakitler cihazda hesaplanır; internet kesilse bile çalışır.
-- Ses dosyaları sadece bu bilgisayarda saklanır, internete yüklenmez.
+Denetim Masası → Güç Seçenekleri → Plan ayarlarını değiştir → Gelişmiş güç ayarlarını değiştir → Uyku → Uyandırma zamanlayıcılarına izin ver → Prize takılı → Etkinleştir. Bazı Windows 11 cihazlarında bu seçenek bulunmaz. Windows güç planı, Modern Standby veya donanım kısıtları otomatik uyanmayı engelleyebilir. Yeniden test edin. Test başarısızsa laptopu prize takılı ve uyanık bırakın. Yalnızca ekranın kapanmasına izin verin.
 
-## Test
+## Kayıt ve takvim
 
-- "Ses çıkış testi" → hoparlörden bip sesi gelmeli.
-- "Şimdi ezan oku" → kaydı anında çalar.
+Windows sürümüne bu deponun ezan.mp3 kaydı gömülüdür. Tarayıcıda seçilen kişisel kayıt Windows uygulamasına aktarılmaz. Yeni Diyanet takvimi bağlantı varsa açılışta, uyanınca ve program açıkken yaklaşık altı saatte bir kontrol edilir. Çevrimdışıyken son geçerli takvim kullanılır. Program günlükleri ve yerel takvim %LOCALAPPDATA%\MescitUB klasöründe tutulur.
 
-## Varsayılan okuma düzeni
-
-- Okunan vakitler: **Öğle, İkindi, Akşam**
-- Okunmayan vakitler: İmsak (Sabah), Yatsı — istenirse tablodan açılabilir
-- **Cuma günü öğle ezanı okunmaz** (hutbe/imam var). Bu davranış
-  "Cuma günü öğle vakti" menüsünden değiştirilebilir.
-
-## Amfiye bağlantı
-
-Laptop'ın 3.5 mm kulaklık çıkışı → amfinin **AUX / LINE IN** girişi.
-Gerekli kablo: **3.5 mm stereo erkek → 2x RCA erkek** (1,5–3 m) veya amfide
-6.35 mm line girişi varsa **3.5 mm → 6.35 mm jack** kablo.
-MİKROFON (MIC) girişine bağlanmaz — seviye çok yüksek gelir, ses bozulur.
-Uğultu/hışırtı olursa araya **ground loop izolatörü** takılır.
-
-## Vakitler ve doğruluk
-
-Vakitler cihazda hesaplanır, internet gerekmez. Diyanet'in Ulan Batur
-(İlçe ID 15534) için yayımladığı 32 günlük gerçek veriyle karşılaştırıldı:
-İmsak, Öğle, İkindi, Akşam ve Yatsı birebir tutuyor, Güneş 1 dakika sapıyor.
-
-Diyanet'in "temkin" payları varsayılan olarak uygulanır
-(İmsak 0, Güneş −7, Öğle +5, İkindi +4, Akşam +7, Yatsı 0 dakika;
-Ulan Batur'da Yatsı −6).
-
-**Saat dilimi uyarısı:** Bilgisayarın saat dilimi Ulan Batur (UTC+8) olmalıdır.
-Uyuşmazsa uygulama kırmızı uyarı gösterir.
-
-## YouTube seçeneği
-
-Hiç ses dosyası yüklenmemişse bir YouTube bağlantısından okuyabilir, ancak
-internet ister, reklam girebilir ve video kaldırılırsa çalışmaz. Cami için
-önerilen yol ezanı mp3 olarak indirip dosya olarak yüklemektir.
-YouTube yalnızca masaüstüne indirilen `index.html` sürümünde çalışır.
-
-## Bilgisayar açılınca kendi başına çalışması
-
-Adımların tamamı uygulamanın içindeki **"⚙️ Bilgisayar Açılınca Kendi Başına
-Çalışsın"** bölümünde, kopyalanabilir kısayol satırıyla birlikte yazılıdır.
-Özeti:
-
-1. `index.html` masaüstünde dursun.
-2. `Windows + R` → `shell:startup` → açılan klasöre kısayol ekle.
-3. Kısayol hedefi:
-   `"C:\Program Files\Google\Chrome\Application\chrome.exe" --autoplay-policy=no-user-gesture-required --start-fullscreen --new-window "C:\Users\KULLANICI\Desktop\index.html"`
-4. Uyku modunu kapat, dizüstüyse kapak kapanınca hiçbir şey yapmasın.
-5. `netplwiz` ile parolasız açılışı aç.
-
-`--autoplay-policy=no-user-gesture-required` bayrağı şarttır: bu bayrakla
-açıldığında sayfa kimse tıklamadan yayına başlar, bayraksız açılırsa her
-seferinde SİSTEMİ BAŞLAT'a basmak gerekir.
+Web sayfasını tek başına kullanırsanız Windows uyandırma veya ses kapatma denetimi yapılamaz. Web otomasyonunu ve Windows uygulamasını aynı anda kullanmayın.

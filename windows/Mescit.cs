@@ -1,0 +1,251 @@
+using System;
+using System.IO;
+using System.Net;
+using System.Threading;
+using System.Drawing;
+using System.Reflection;
+using System.Windows.Forms;
+using System.Globalization;
+using System.Threading.Tasks;
+
+class Mescit : Form {
+    static readonly string dir=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"MescitUB");
+    static string FileIn(string name){return Path.Combine(dir,name);}
+    static byte[] Resource(string name){
+        using(var st=Assembly.GetExecutingAssembly().GetManifestResourceStream(name))
+        using(var m=new MemoryStream()){st.CopyTo(m);return m.ToArray();}
+    }
+    static readonly CultureInfo turkish=CultureInfo.GetCultureInfo("tr-TR");
+    static readonly Color green=Color.FromArgb(8,107,92),ink=Color.FromArgb(22,54,52);
+    readonly System.Windows.Forms.Timer pulse=new System.Windows.Forms.Timer{Interval=250};
+    Label clock,summary,info,status,events,volumeText;
+    Button start,sleep,trial;
+    TrackBar volume;
+    IntPtr timer;
+    CalendarData calendar;
+    Slot next,playing;
+    Output output;
+    bool active,mediaOpen,armed,holding,cycling,updating,inTick,passed;
+    DateTime wakeAt=DateTime.MinValue,probe=DateTime.MinValue,checkAt=DateTime.MinValue,lastCheck=DateTime.MinValue;
+    uint input;
+    string wav;
+    int length;
+    Label TextAt(string text,int x,int y,int w,int h,int size,bool bold=false){
+        var l=new Label{Text=text,ForeColor=ink,Font=new Font("Segoe UI",size,bold?FontStyle.Bold:FontStyle.Regular),TextAlign=ContentAlignment.MiddleLeft};
+        l.SetBounds(x,y,w,h);Controls.Add(l);return l;
+    }
+    Button AddButton(string title,int x,int w,EventHandler fn){
+        var b=new Button{Text=title,BackColor=green,ForeColor=Color.White,FlatStyle=FlatStyle.Flat,Font=new Font("Segoe UI",10,FontStyle.Bold)};
+        b.FlatAppearance.BorderSize=0;b.SetBounds(x,350,w,44);b.Click+=fn;Controls.Add(b);return b;
+    }
+    public Mescit(){
+        Text="Mescit  •  Ulan Batur";BackColor=Color.FromArgb(241,247,245);
+        Font=new Font("Segoe UI",10);AutoScaleMode=AutoScaleMode.None;
+        FormBorderStyle=FormBorderStyle.FixedSingle;MaximizeBox=false;
+        ClientSize=new Size(670,555);StartPosition=FormStartPosition.CenterScreen;
+        TextAt("ULAN BATUR    /    MESCİT",24,16,310,34,12,true).ForeColor=green;
+        clock=TextAt("",325,16,330,34,12,true);clock.TextAlign=ContentAlignment.MiddleRight;
+        summary=TextAt("",24,58,622,58,16,true);summary.BackColor=green;summary.ForeColor=Color.White;
+        status=TextAt("",24,119,624,44,11,true);
+        TextAt("Pazartesi – Perşembe     Öğle, ikindi ve akşam\nCuma                                 Yalnızca ikindi ve akşam\nCumartesi ve Pazar         Yayın yok",24,167,625,86,11);
+        info=TextAt("",24,255,624,37,10);
+        volumeText=TextAt("Ezan sesi   %20",24,296,180,37,11,true);
+        volume=new TrackBar{Minimum=1,Maximum=100,Value=20,TickStyle=TickStyle.None};
+        volume.SetBounds(208,300,430,39);volume.ValueChanged+=(s,e)=>{volumeText.Text="Ezan sesi   %"+volume.Value;};Controls.Add(volume);
+        start=AddButton("Başlat ve sessize al",24,212,(s,e)=>{if(active)Stop("Durduruldu. Çıkış sessizde.");else StartSystem();});
+        sleep=AddButton("Uykuya geç",246,180,(s,e)=>EnterSleep(false));
+        trial=AddButton("Sessiz uyku testi",436,210,(s,e)=>EnterSleep(true));
+        sleep.Enabled=trial.Enabled=false;
+        TextAt("AUX kablosunu takın ve laptopu prize bağlayın. Windows oturumu açık kalsın.\nUyku testi 2 dakika sürer. Bu sırada ezan okunmaz.",24,400,626,60,10);
+        events=TextAt("Hazır. Programı kapatmadan simge durumuna küçültebilirsiniz.",24,463,622,80,10);
+        events.BackColor=Color.White;events.Padding=new Padding(10,0,10,0);
+        Directory.CreateDirectory(dir);
+        wav=FileIn("ezan-"+Guid.NewGuid().ToString("N")+".wav");
+        File.WriteAllBytes(wav,Resource("ezan.wav"));
+        calendar=CalendarData.Read(Resource("calendar.json"));
+        try{
+            var saved=CalendarData.Read(File.ReadAllBytes(FileIn("vakitler.json")));
+            if(saved.End>=calendar.End)calendar=saved;
+        }catch{}
+        timer=Native.CreateWaitableTimer(IntPtr.Zero,false,null);
+        if(timer==IntPtr.Zero)throw new InvalidOperationException("Windows uyandırma zamanlayıcısı oluşturulamadı.");
+        FormClosing+=(s,e)=>{pulse.Stop();Stop("Kapatıldı.");Native.CloseHandle(timer);try{File.Delete(wav);}catch{}};
+        pulse.Tick+=(s,e)=>Tick();pulse.Start();
+    }
+    void Log(string text){
+        string line=CalendarData.Now.ToString("dd.MM HH:mm:ss")+"   "+text;
+        events.Text=line;
+        try{File.AppendAllText(FileIn("gecmis.txt"),line+Environment.NewLine);}catch{}
+    }
+    async void Sync(){
+        if(updating)return;
+        updating=true;checkAt=DateTime.UtcNow.AddHours(6);
+        try{
+            byte[] bytes=await Task.Run(()=>{
+                var q=(HttpWebRequest)WebRequest.Create("https://raw.githubusercontent.com/Anafartaa/ezan-otomasyon/main/ulan-batur.json");
+                q.Timeout=15000;q.ReadWriteTimeout=15000;q.AllowAutoRedirect=false;
+                using(var r=q.GetResponse())using(var st=r.GetResponseStream())using(var m=new MemoryStream()){
+                    byte[] buf=new byte[8192];int n;
+                    while((n=st.Read(buf,0,buf.Length))>0){m.Write(buf,0,n);if(m.Length>4000000)throw new InvalidDataException();}
+                    return m.ToArray();
+                }
+            });
+            var incoming=CalendarData.Read(bytes);
+            if(incoming.End<calendar.End)throw new InvalidDataException();
+            File.WriteAllBytes(FileIn("vakitler.tmp"),bytes);
+            if(File.Exists(FileIn("vakitler.json")))File.Replace(FileIn("vakitler.tmp"),FileIn("vakitler.json"),null);
+            else File.Move(FileIn("vakitler.tmp"),FileIn("vakitler.json"));
+            calendar=incoming;lastCheck=CalendarData.Now;
+        }catch{checkAt=DateTime.UtcNow.AddHours(1);lastCheck=DateTime.MinValue;}
+        finally{updating=false;}
+    }
+    void Hold(bool on){
+        if(holding==on)return;
+        if(Native.SetThreadExecutionState(on?0x80000001u:0x80000000u)==0&&on)throw new Exception("Windows uyanık tutulamadı.");
+        holding=on;
+    }
+    void StartSystem(){
+        try{
+            if(!calendar.days.ContainsKey(CalendarData.Key(CalendarData.Now)))throw new Exception("Bugünün Diyanet takvimi yok.");
+            output=new Output();output.Mute(true);
+            active=true;passed=false;start.Text="Yayını durdur";start.BackColor=Color.Firebrick;
+            Log("Otomasyon açık. Varsayılan çıkış sessize alındı.");Tick();
+        }catch(Exception e){Stop("Başlatılamadı. "+e.Message);}
+    }
+    void Quiet(){
+        if(output!=null)try{output.Mute(true);}catch{try{using(var device=new Output())device.Mute(true);}catch{}}
+        if(mediaOpen)try{Native.Media("close ezan");}catch{}
+        mediaOpen=false;playing=null;
+    }
+    void Stop(string message){
+        active=false;cycling=false;probe=DateTime.MinValue;
+        Quiet();if(output!=null){output.Dispose();output=null;}
+        Native.CancelWaitableTimer(timer);armed=false;wakeAt=DateTime.MinValue;Hold(false);
+        start.Text="Başlat ve sessize al";start.BackColor=green;
+        sleep.Enabled=trial.Enabled=false;volume.Enabled=true;Log(message);
+    }
+    void Prepare(){
+        if(mediaOpen)return;
+        Native.Media("open \""+wav+"\" type waveaudio alias ezan");mediaOpen=true;
+        Native.Media("set ezan time format milliseconds");
+        length=int.Parse(Native.Media("status ezan length"));
+        if(length<1000||length>600000)throw new InvalidDataException("Kayıt süresi geçersiz.");
+    }
+    bool WasPlayed(string id){return File.Exists(FileIn(id+".played"));}
+    void Play(Slot s){
+        Prepare();
+        if(!s.Due(CalendarData.Now)||WasPlayed(s.Id)){Quiet();return;}
+        using(File.Create(FileIn(s.Id+".played"))){}
+        output.SetLevel(volume.Value);
+        if(!s.Due(CalendarData.Now)){Quiet();return;}
+        playing=s;
+        Native.Media("play ezan from 0 notify",Handle);
+        output.Mute(false);volume.Enabled=false;
+        Log(CalendarData.Names[s.Index]+" ezanı başladı.");
+    }
+    void Finish(){
+        Quiet();volume.Enabled=true;
+        Log("Yayın sona erdi. Çıkış sessizde.");
+        if(cycling)checkAt=DateTime.UtcNow;
+    }
+    void SetWake(DateTime when){
+        if(when==wakeAt)return;
+        Native.CancelWaitableTimer(timer);wakeAt=when;
+        armed=when>CalendarData.Now&&Native.Arm(timer,when);
+    }
+    void Suspend(){
+        Hold(false);
+        if(!Application.SetSuspendState(PowerState.Suspend,false,false)){
+            cycling=false;probe=DateTime.MinValue;wakeAt=DateTime.MinValue;
+            Log("Windows uyku isteğini kabul etmedi. Bilgisayarı açık bırakın.");
+        }
+    }
+    void EnterSleep(bool test){
+        if(!active||playing!=null||!Native.AC||next==null||(!test&&!passed))return;
+        string text=test?"Şimdi uykuya geçip 2 dakika sonra sessizce uyanmayı deneyeyim mi? Uyanmazsa güç düğmesiyle uyandırın.":"Laptop uyuyacak. Her yayından 2 dakika önce uyanıp yayın bitince yeniden uyuyacak. Çalışmalarınızı kaydettiniz mi?";
+        if(MessageBox.Show(text,"Mescit",MessageBoxButtons.YesNo,MessageBoxIcon.Question)!=DialogResult.Yes)return;
+        try{
+            var now=CalendarData.Now;
+            if(!active||next==null||next.Wake<=now.AddMinutes(test?3:0.5)||playing!=null||!Native.AC)return;
+            if(test){passed=false;probe=now.AddMinutes(2);}
+            SetWake(test?probe:next.Wake);
+            if(!armed){probe=DateTime.MinValue;Log("Uyandırma desteklenmiyor. Laptopu açık bırakın.");return;}
+            input=Native.Input();cycling=!test;Log(test?"Sessiz uyku testi başladı.":"Otomatik uyku etkin.");Suspend();
+        }catch(Exception e){Stop(e.Message);}
+    }
+    protected override void WndProc(ref Message m){
+        base.WndProc(ref m);
+        if(!active)return;
+        try{
+            if(m.Msg==0x3B9&&playing!=null)Finish();
+            if(m.Msg==0x218 && m.WParam.ToInt32()==4){Quiet();volume.Enabled=true;}
+            if(m.Msg==0x218 && m.WParam.ToInt32()==18){
+                var diff=(CalendarData.Now-wakeAt).TotalSeconds;
+                if(probe!=DateTime.MinValue){
+                    passed=diff>=-3&&diff<45;
+                    Log(passed?"Test başarılı. Uyanma zamanında gerçekleşti. Şimdi Uykuya geç’i seçin.":"Uyanma zamanını doğrulayamadım. Laptopu açık bırakın.");
+                    probe=DateTime.MinValue;cycling=false;
+                } else {
+                    cycling=passed&&diff>=-5&&diff<130;
+                    input=Native.Input();
+                }
+                wakeAt=DateTime.MinValue;checkAt=DateTime.UtcNow;armed=false;
+            }
+        }catch(Exception e){Stop(e.Message);}
+    }
+    void Tick(){
+        if(inTick)return;
+        inTick=true;
+        try{
+            DateTime now=CalendarData.Now;
+            if(DateTime.UtcNow>=checkAt&&playing==null)Sync();
+            clock.Text=now.ToString("dd MMMM dddd  HH:mm:ss",turkish);
+            info.Text="Diyanet   •   "+calendar.End.ToString("dd.MM.yyyy")+" tarihine kadar   •   "+(updating?"Güncelleniyor":lastCheck==DateTime.MinValue?"Kayıtlı takvim":"Son kontrol "+lastCheck.ToString("dd.MM HH:mm"));
+            next=calendar.Next(now,WasPlayed);
+            Slot show=playing??next;
+            summary.Text=show==null?"   Yeni Diyanet takvimi gerekli":"   "+(playing!=null?"Yayında":"Sıradaki")+"   •   "+show.At.ToString("dd MMM ddd",turkish)+"   "+CalendarData.Names[show.Index]+"   "+show.At.ToString("HH:mm");
+            status.Text=active?(playing!=null?"Yayında":!Native.AC?"Prize bağlayın. Otomatik uyku kapalı.":probe!=DateTime.MinValue?"Sessiz test sürüyor":armed&&now<wakeAt?"Sessizde    •    Uyanma planı "+wakeAt.ToString("dd.MM HH:mm"):"Sessizde    •    Uyanık bekliyor"):"Otomasyon kapalı";
+            if(!active)return;
+            using(var current=new Output()){
+                if(current.Id!=output.Id){current.Mute(true);Stop("Ses çıkışı değişti. AUX bağlantısını kontrol edip yeniden başlatın.");return;}
+                if(playing==null)current.Mute(true);
+            }
+            if(cycling&&(Native.Input()!=input||!Native.AC))cycling=false;
+            if(playing!=null){
+                sleep.Enabled=trial.Enabled=false;
+                if(!CalendarData.Allowed(now,playing.Index)||now<playing.At||now>playing.At.AddMilliseconds(length+11000)||Native.Media("status ezan mode")=="stopped")Finish();
+                return;
+            }
+            if(next==null){Stop("Takvimde yeni yayın yok. Takvimi yenileyin.");return;}
+            if(probe!=DateTime.MinValue){
+                sleep.Enabled=trial.Enabled=false;
+                if(now>probe.AddSeconds(10)){probe=DateTime.MinValue;Log("Uyanma testi doğrulanamadı.");}
+                else return;
+            }
+            SetWake(next.Wake);
+            bool near=now>=next.Wake;
+            Hold(near||!armed||!passed);
+            bool ready=armed&&Native.AC&&next.Wake>now.AddSeconds(30);
+            sleep.Enabled=ready&&passed;
+            trial.Enabled=ready&&next.Wake>now.AddMinutes(3);
+            if(near&&next.At<=now.AddSeconds(12))Prepare();
+            if(!near&&mediaOpen)Quiet();
+            if(next.Due(now)){Play(next);return;}
+            if(cycling&&sleep.Enabled&&!updating&&Native.Input()==input){
+                Log("Sıradaki yayın için uykuya geçiliyor.");Suspend();
+            }
+        }catch(Exception e){Stop("Otomasyon durdu. "+e.Message);}
+        finally{inTick=false;}
+    }
+    [STAThread] static void Main(){
+        bool first;
+        using(var mutex=new Mutex(true,"Local\\UlanBaturMescitApp",out first)){
+            if(!first){MessageBox.Show("Mescit zaten açık.");return;}
+            try{
+                ServicePointManager.SecurityProtocol=SecurityProtocolType.Tls12;
+                Application.EnableVisualStyles();Application.SetCompatibleTextRenderingDefault(false);
+                Application.Run(new Mescit());
+            }catch(Exception e){MessageBox.Show(e.Message,"Mescit");}
+        }
+    }
+}

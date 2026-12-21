@@ -6,7 +6,7 @@
 @media(max-width:760px){.grid{grid-template-columns:1fr;margin-top:14px}.scene{height:82%;right:-60px;opacity:.65}#hero{padding:24px}header{height:75px}.brand{font-size:19px}#loc{font-size:13px;padding:9px}.next{gap:7px;flex-wrap:wrap}.next b{font-size:16px}.row{height:49px}}
 @media(max-width:540px){#hero{padding:21px 16px}.scene{height:76%;right:-82px;opacity:.44}#date{font-size:13px}.next{font-size:13px}.next svg,.tag,.brand span:last-child{display:none}.row{padding:0 10px}.row strong{width:67px}.logo{width:39px;height:39px}.divider{margin:0}.next b{font-size:14px}h2{font-size:17px}.muted{font-size:12px}}
 #calendar{width:min(710px,95%);max-height:90vh}#scroll{max-height:44vh;overflow:auto;border-radius:10px}table{width:100%;border-collapse:collapse;white-space:nowrap;font-size:14px}th,td{padding:9px;text-align:center}th{position:sticky;top:0;background:#086558;color:white}td:first-child,th:first-child{text-align:left}tr:nth-child(even){background:#f1f6f4}tr.today{background:#d6f2e7;color:#036052;font-weight:700}#month{width:auto;margin:10px 0}#calOpen{gap:6px}#importPanel{margin-top:17px}#importPanel summary{color:#106b60;cursor:pointer;font-weight:600}#calResult{color:#116959}#calInfo{margin:10px 0 0}
-#ytPlayer{display:block;border:0;border-radius:12px;width:100%;min-height:202px;background:#153432}#movie p{font-size:12px;margin:7px 0}#movie{margin-bottom:13px}#track{white-space:normal}#list .row{height:clamp(58px,6vw,78px)}@media(max-width:760px){#list .row{height:47px}}@media(min-width:761px){.grid{grid-template-columns:1.12fr 1fr}}</style></head><body>
+#ytPlayer{display:block;border:0;border-radius:12px;width:100%;min-height:202px;background:#153432}#movie p{font-size:12px;margin:7px 0}#movie{margin-bottom:13px}#track{white-space:normal}#list .row{height:clamp(58px,6vw,78px)}@media(max-width:760px){#list .row{height:47px}}@media(min-width:761px){.grid{grid-template-columns:1.12fr 1fr}}.desktop{margin-top:17px;padding:16px 21px;border-radius:17px;background:#e3f2eb;color:#124f47;display:flex;align-items:center;justify-content:space-between;gap:14px}.desktop a{display:block;background:#086859;color:white;font-weight:600;text-decoration:none;border-radius:11px;padding:12px 16px;white-space:nowrap;font-size:14px}.desktop p{margin:5px 0 0;color:#375d56}.desktop a:hover{background:#064e45}.rule{margin:10px 0 0;font-size:13px}.toggle:disabled{opacity:.7}@media(max-width:740px){.desktop{display:block}.desktop a{text-align:center;margin-top:12px}}</style></head><body>
 <header><div class="brand flex"><span class="logo" data-i="logo"></span>Mescit<span style="font-weight:400;color:#6a817e;font-size:16px;letter-spacing:0">Ezan Otomasyonu</span></div><button id="loc"><i data-i="pin"></i><span id="place"></span><i data-i="down"></i></button></header>
 <main><section id="hero">
 <svg class="scene" viewBox="0 0 650 240" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -25,21 +25,20 @@
 <g fill="#062e2c" id="trees"></g></svg>
 <div id="date"></div><div id="clock"></div><div class="flex next"><i data-i="bell"></i><span id="next"></span><span class="divider"></span><b id="remaining"></b></div></section>
 <div id="warning" class="warning warnbox" hidden role="alert"></div>
-<div class="grid"><article><div class="flex between"><h2 class="flex"><i data-i="calendar"></i>Bugünün vakitleri</h2><button class="plain" id="settings"><i data-i="sliders"></i>Ayarlar</button></div><div id="list"></div></article>
+<section class="desktop"><div><strong>Uyku modunda yayın · Windows 11</strong><p>Uyanma ve AUX ses kontrolü için Windows uygulamasını kullanın. Aynı anda web yayınını başlatmayın.</p></div><a download href="./Mescit-Windows.zip">Windows için indir ↓</a></section>
+<div class="grid"><article><div class="flex between"><h2 class="flex"><i data-i="calendar"></i>Bugünün vakitleri</h2><button class="plain" id="settings"><i data-i="sliders"></i>Ayarlar</button></div><div id="list"></div><p class="rule">Cuma öğle ezanı okunmaz. Cumartesi ve pazar tüm yayınlar kapalıdır.</p></article>
 <article><div class="flex between"><h2 class="flex"><i data-i="speaker"></i>Ses ve yayın</h2><span class="status" id="status">Kapalı</span></div>
 <div class="group"><div class="flex between"><span class="muted">Ezan kaydı</span><button class="plain" hidden style="display:none" id="reset">YouTube’a dön</button></div><strong id="track">Azan Madina · Muhammad Marwan Qassas</strong>
 <div id="movie"><div id="ytPlayer" hidden></div><p id="ytState">YouTube bağlantısı bekleniyor…</p><button class="plain" style="display:none" id="retry">YouTube’a yeniden bağlan</button><p class="warning">İnternet gerekir. Reklam sesi hoparlöre gidebilir. Kesintisiz ve reklamsız yayın için yerel kayıt seçin.</p></div><div class="flex buttons"><button id="test"><i data-i="play"></i><span>Sesi dene</span></button><label class="file" for="file" tabindex="0"><i data-i="upload"></i>Kayıt seç</label><input type="file" id="file" accept="audio/*"></div></div>
 <button class="plain" style="margin-bottom:12px" id="tone"><i data-i="speaker"></i>Hoparlörü dene · kısa bip</button><label class="flex between volume" for="volume">Ses seviyesi<span id="percent"></span></label><input type="range" min="1" max="100" id="volume">
 <button class="primary" id="start"><i data-i="power"></i><span>Otomasyonu başlat</span></button>
-<p id="note" role="status">Seçili vakitlerde otomatik oynatma için sistemi başlatın.</p></article></div>
-<footer class="flex between"><span class="flex"><i data-i="info"></i>Bu sayfa açık kalmalı ve laptop uykuya geçmemeli.</span><button id="calOpen" class="plain"><i data-i="calendar"></i>Takvimi görüntüle</button><button id="refresh" class="plain"><i data-i="refresh"></i><span id="valid"></span></button></footer>
-<details id="log"><summary>Yayın geçmişi ve kaynaklar</summary><div id="entries"></div><p>Ulan Batur için <a href="https://namazvakitleri.diyanet.gov.tr/tr-TR/15534/ulan-bator-namaz-vakitleri" target="_blank" rel="noopener">Diyanet’in resmî takvimi</a> önceliklidir. Bu takvimin dışındaki günler ve diğer şehirler için <a href="https://ezanvakti.emushaf.net/" target="_blank" rel="noopener">eMushaf</a> kullanılır. <a href="https://namazvakitleri.diyanet.gov.tr/" target="_blank" rel="noopener">Diyanet takvimiyle</a> kontrol edin. Seçili YouTube kaydı <a href="https://youtu.be/eTpJvH8rGCc" target="_blank" rel="noopener">Azan Madina • Muhammad Marwan Qassas</a>. Sabah için uygun kaydı ayrıca seçebilirsiniz.</p></details></main>
+<p id="note" role="status">Bu düğme yalnızca web yayınını başlatır.</p></article></div>
+<footer class="flex between"><span class="flex"><i data-i="info"></i>Web yayını için laptop uyanık kalmalı.</span><button id="calOpen" class="plain"><i data-i="calendar"></i>Takvimi görüntüle</button><button id="refresh" class="plain"><i data-i="refresh"></i><span id="valid"></span></button></footer>
+<details id="log"><summary>Yayın geçmişi ve kaynaklar</summary><div id="entries"></div><p>Ulan Batur için <a href="https://namazvakitleri.diyanet.gov.tr/tr-TR/15534/ulan-bator-namaz-vakitleri" target="_blank" rel="noopener">Diyanet’in resmî takvimi</a> önceliklidir. Ulan Batur takvimi bittiğinde yayın durur. Diğer şehirler için <a href="https://ezanvakti.emushaf.net/" target="_blank" rel="noopener">eMushaf</a> kullanılır. <a href="https://namazvakitleri.diyanet.gov.tr/" target="_blank" rel="noopener">Diyanet takvimiyle</a> kontrol edin. Seçili YouTube kaydı <a href="https://youtu.be/eTpJvH8rGCc" target="_blank" rel="noopener">Azan Madina • Muhammad Marwan Qassas</a>. Sabah için uygun kaydı ayrıca seçebilirsiniz.</p></details></main>
 <dialog id="dialog"><div class="flex between"><h2>Yayın ayarları</h2><button class="plain" id="close">Kapat</button></div>
 <p>Konumu ve saatleri mescidin takvimiyle karşılaştırın. Konum değişince otomasyon kapanır.</p>
 <label>Şehir<select id="city"></select></label><label id="districtLabel">İlçe<select id="district"></select></label>
-<label class="flex between">Cuma günü öğle ezanını da oku<input type="checkbox" class="toggle" id="friday"></label>
-<p>Sabah ezanı açılırsa imsak saatinde okunur. Güneşte ses verilmez. Ayrı sabah kaydı yoksa seçili genel kayıt kullanılır.</p>
-<label class="file" tabindex="0" for="morning">Ayrı sabah kaydı seç</label><input type="file" id="morning" accept="audio/*"><p id="morningName"></p><button class="plain" id="removeMorning">Sabah kaydını kaldır</button>
+<p><b>Pazartesi – Perşembe</b> · Öğle, ikindi, akşam<br><b>Cuma</b> · İkindi, akşam<br><b>Hafta sonu</b> · Yayın yok</p>
 <p id="error" class="warning" role="alert"></p><button class="primary" id="save">Ayarları kaydet</button></dialog>
 <dialog id="calendar">
 <div class="flex between"><h2 id="calTitle">Vakit takvimi</h2><button class="plain" id="closeCal">Kapat</button></div>
@@ -73,8 +72,9 @@ const keys=['Imsak','Gunes','Ogle','Ikindi','Aksam','Yatsi'],names=['Sabah','Gü
 const prefix='mescit-medine-',read=(k,d)=>{try{return JSON.parse(localStorage.getItem(prefix+k))??d}catch{return d}},write=(k,v)=>localStorage.setItem(prefix+k,JSON.stringify(v));
 let cfg=read('cfg',{...ub,on:[false,false,true,true,true,false],friday:false,volume:25}),times=read(cfg.id,cfg.id===ub.id?embedded:{}),entries=read('log',[]);
 function officialTimes(){return {...embedded,...read('synced-15534',{}),...read('official-15534',{})}}
-if(cfg.id===ub.id)times={...times,...officialTimes()};
-let active=false,ctx,gain,source,preview=false,unlock,wake,pending=false,loading=false,db,custom,morning,buffers=[],issue='',network='',lastTick=0;
+if(cfg.id===ub.id)times=officialTimes();
+cfg.on=[false,false,true,true,true,false];cfg.friday=false;
+let active=false,ctx,gain,source,preview=false,unlock,wake,pending=false,loading=false,db,custom,buffers=[],issue='',network='',lastTick=0;
 function log(s){entries.unshift(new Date().toLocaleString('tr-TR',{timeZone:cfg.zone})+' · '+s);entries=entries.slice(0,25);$('entries').innerText=entries.join('\n');try{write('log',entries)}catch{}}
 $('entries').innerText=entries.join('\n')||'Henüz yayın yok.';
 function save(){try{write('cfg',cfg)}catch{issue='Ayarlar kaydedilemedi. Tarayıcı depolamasını kontrol edin.'}}
@@ -84,15 +84,17 @@ function nowHere(){
  if(zone!==cfg.zone){zone=cfg.zone;formatter=new Intl.DateTimeFormat('sv-SE',{timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'})}
  return new Date(formatter.format(new Date()).replace(' ','T')+'Z')
 }
-const enabled=(d,i)=>i!==1&&cfg.on[i]&&!(i===2&&d.getUTCDay()===5&&!cfg.friday);
-function schedule(d){let out=[];for(let n=0;n<4;n++){
+function enabled(d,i){
+ const day=d.getUTCDay();
+ return day>=1&&day<=5&&(i===3||i===4||(i===2&&day<5));
+}
+function schedule(d){let out=[];for(let n=0;n<8;n++){
  let day=new Date(+d+n*86400000),key=ymd(day),t=times[key];if(!t)break;
  t.forEach((s,i)=>{if(enabled(day,i))out.push({i,s,key,at:Date.parse(key+'T'+s+':00Z')})})
 }return out}
 keys.forEach((k,i)=>{
  $('list').insertAdjacentHTML('beforeend','<div class="row" id="row'+i+'">'+icon(k)+'<span class="name">'+names[i]+'</span><span class="tag" id="tag'+i+'"></span><strong id="time'+i+'"></strong><input type="checkbox" class="toggle" aria-label="'+names[i]+'" id="on'+i+'"></div>');
- const el=$('on'+i);el.checked=cfg.on[i];el.disabled=i===1;
- el.onchange=()=>{cfg.on[i]=el.checked;save();if(!cfg.on.some(Boolean)&&active)disarm();tick()}
+ $('on'+i).disabled=true;
 });
 function tick(){
  const d=nowHere(),day=ymd(d),all=schedule(d),next=all.find(t=>t.at>+d),remaining=next?(next.at-d)/1000:0;
@@ -106,7 +108,8 @@ function tick(){
   const up=next?.key===day&&next.i===i;
   $('row'+i).classList.toggle('up',up);
   $('time'+i).textContent=times[day]?.[i]||'--:--';
-  $('tag'+i).textContent=up?'Sıradaki':i===1?'Sessiz':i===2&&d.getUTCDay()===5&&!cfg.friday?'Cuma kapalı':i===0?'İmsak':'';
+  $('on'+i).checked=enabled(d,i);
+  $('tag'+i).textContent=up?'Sıradaki':i===2&&d.getUTCDay()===5?'Cuma kapalı':!enabled(d,i)?'Sessiz':'';
  });
  if(active&&!times[day]){disarm();log('Takvim bitti. Otomasyon durdu.')}
  if(active&&+d-lastTick>0&&+d-lastTick<=15000){
@@ -172,10 +175,10 @@ async function refresh(target=cfg){
  const ulan=target.id===ub.id;
  const synced=ulan&&await syncUlanBatur();
  const today=ymd(new Date(new Date().toLocaleDateString('sv-SE',{timeZone:target.zone})+'T00:00Z'));
- if(!ulan||!officialTimes()[today]){
+ if(!ulan){
   try{data=parse(await api('vakitler/'+target.id))}catch{}
  }
- const table={...read(target.id,{}),...data,...(target.id===ub.id?officialTimes():{})};
+ const table=ulan?officialTimes():{...read(target.id,{}),...data};
  if(!table[today])throw Error();
  write(target.id,table);
  if(switching){disarm();Object.assign(cfg,target);save()}
@@ -207,7 +210,7 @@ async function districts(){
  if(cfg.city===id)box.value=cfg.id;
  }catch{if(id===$('city').value){box.replaceChildren();$('error').textContent='İlçeler alınamadı. Bağlantıyı kontrol edin.'}}
 }
-$('loc').onclick=$('settings').onclick=()=>{$('city').value=cfg.city;$('friday').checked=cfg.friday;districts();$('dialog').showModal()};
+$('loc').onclick=$('settings').onclick=()=>{$('city').value=cfg.city;districts();$('dialog').showModal()};
 $('close').onclick=()=>$('dialog').close();$('city').onchange=districts;
 $('save').onclick=async()=>{
  const city=$('city').value,box=$('district'),target=city==='777'?ub:{city,id:box.value,place:box.selectedOptions[0]?.text,zone:'Europe/Istanbul'};
@@ -218,7 +221,7 @@ $('save').onclick=async()=>{
  const ok=await refresh(target);$('save').disabled=false;
  if(!ok){$('error').textContent='Güncel takvim alınamadı. Konum değiştirilmedi.';return}
  }
- cfg.friday=$('friday').checked;save();$('dialog').close();tick()
+ save();$('dialog').close();tick()
 };
 function dbOp(k,v){
  return new Promise((resolve,reject)=>{
@@ -290,14 +293,14 @@ function tracks(){
  if(!custom)initYT();
  $('track').textContent=custom?.name||'Azan Madina · Muhammad Marwan Qassas';
  $('reset').style.display=custom?'flex':'none';
- $('morningName').textContent=morning?.name||'Ayrı sabah kaydı seçilmedi.';
- $('removeMorning').style.display=morning?'flex':'none';
+
+
 }
 const ready=(async()=>{
  try{
  db=await new Promise((resolve,reject)=>{const r=indexedDB.open('MescitMedineAudio',1);r.onupgradeneeded=()=>r.result.createObjectStore('audio');r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)});
- [custom,morning]=await Promise.all([dbOp('file'),dbOp('morning')])
- }catch{issue='Kayıt deposu açılamadı.'}try{if(!custom){const r=await fetch('ezan.mp3');if(!r.ok)throw Error();custom=new File([await r.blob()],'İshak Danış Yatsı Ezanı.mp3',{type:'audio/mpeg'})}}catch{issue='Ezan kaydı indirilemedi. YouTube kullanılacak.'}tracks()
+ custom=await dbOp('file')
+ }catch{issue='Kayıt deposu açılamadı.'}try{if(!custom){const r=await fetch('ezan.mp3');if(!r.ok)throw Error();custom=new File([await r.blob()],'İshak Danış Yatsı Ezanı.mp3',{type:'audio/mpeg'})}}catch{issue='Ezan kaydı indirilemedi. Yayın için yerel bir kayıt seçin.'}tracks()
 })();
 function sound(){
  if(!ctx){ctx=new AudioContext();gain=ctx.createGain();gain.connect(ctx.destination);gain.gain.value=cfg.volume/100}
@@ -307,7 +310,7 @@ async function decode(file){const bytes=await file.arrayBuffer();return ctx.deco
 async function prepare(){
  await sound();await ready;
  if(custom&&!buffers[0])buffers[0]=await decode(custom);
- if(morning&&!buffers[1])buffers[1]=await decode(morning)
+
 }
 function silence(){
  if(source){const old=source;source=null;old.onended=null;old.stop();old.disconnect();if(old.video)$('ytState').textContent=verified?'Deneme tamamlandı. Otomasyonu başlatabilirsiniz.':'Deneme için Sesi dene’ye basın.'}
@@ -336,7 +339,7 @@ function paint(){
  $('start').querySelector('span').textContent=active?'Otomasyonu durdur':'Otomasyonu başlat';
  $('start').classList.toggle('stop',active);
  $('status').textContent=active?'Etkin':'Kapalı';$('status').classList.toggle('on',active);
- if(!source)$('note').textContent=active?'Seçili vakitlerde otomatik yayın açık.':'Seçili vakitlerde otomatik oynatma için sistemi başlatın.'
+ if(!source)$('note').textContent=active?'Seçili vakitlerde otomatik yayın açık.':'Bu düğme yalnızca web yayınını başlatır.'
 }
 async function change(k,file){
  if(pending)return;
@@ -347,16 +350,16 @@ async function change(k,file){
  const b=file?await decode(file):null;
  await dbOp(k,file);
  disarm();
- if(k==='file'){custom=file;buffers[0]=b}else{morning=file;buffers[1]=b}
+ custom=file;buffers[0]=b
  tracks();$('error').textContent='';$('note').textContent='Kayıt güncellendi. Otomasyonu başlatın.'
  }catch{issue='Kayıt değişmedi. 40 MB altı geçerli bir MP3 seçin ve depolama iznini kontrol edin.';$('error').textContent=issue}
  finally{pending=false;tick()}
 }
-for(const k of ['file','morning']){
+for(const k of ['file']){
  $(k).onchange=()=>{const f=$(k).files[0];if(f)change(k,f);$(k).value=''};
  document.querySelector('label[for="'+k+'"]').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$(k).click()}}
 }
-$('reset').onclick=()=>change('file',null);$('removeMorning').onclick=()=>change('morning',null);
+$('reset').onclick=()=>change('file',null);
 $('volume').value=cfg.volume;
 $('volume').oninput=()=>{cfg.volume=+$('volume').value;$('percent').textContent='%'+cfg.volume;if(ytReady)player.setVolume(cfg.volume);if(gain)gain.gain.value=cfg.volume/100;save()};
 $('volume').oninput();
@@ -368,13 +371,16 @@ $('test').onclick=async()=>{
  finally{pending=false;tick()}
 };
 function broadcast(t){
+ const current=nowHere();
+ if(!active||!enabled(current,t.i)||t.key!==ymd(current)||current-t.at<0||current-t.at>10000)return;
+ if(cfg.id===ub.id&&!officialDates.has(t.key))return;
  const k='played-'+t.key+'-'+t.i;
  try{
  if(read(k,false))return;
  if(ctx.state!=='running'){issue='Ses engellendi. Otomasyonu yeniden başlatın.';log(issue);return}
  write(k,true);const title=names[t.i]+' ezanı';
- if(!custom&&!(t.i===0&&morning)){playYT(title,false);return}
- play(t.i===0&&morning?buffers[1]:buffers[0],title+' okunuyor.',false);log(cfg.place+' · '+title+' başladı.')
+ if(!custom){issue='Yayın için yerel bir kayıt gerekli.';disarm();return}
+ play(buffers[0],title+' okunuyor.',false);log(cfg.place+' · '+title+' başladı.')
  }catch{issue='Yayın yapılamadı. Ses ve depolama izinlerini kontrol edin.';log(issue)}
 }
 async function stay(){
@@ -396,7 +402,7 @@ $('start').onclick=async()=>{
  pending=true;issue='';silence();tick();
  try{
  await prepare();
- if(!custom&&(!ytReady||!verified)){issue=location.protocol==='file:'?fileHint:'Önce Sesi dene’ye basın ve YouTube kaydının çalmaya başladığını doğrulayın.';return}
+ if(!custom){issue='Otomatik yayın için Kayıt seç ile bir ses dosyası yükleyin. YouTube yalnızca deneme içindir.';return}
  if(!await acquire()){issue='Otomasyon başka bir sekmede açık.';return}
  write('check',1);
  active=true;lastTick=+nowHere();stay();paint();log(cfg.place+' · Otomasyon başladı.')
@@ -421,7 +427,7 @@ function fillCalendar(){
  const keys=Object.keys(times).sort(),dates=[...officialDates].sort();
  $('calTitle').textContent=cfg.place+' • Vakit takvimi';
  $('importPanel').hidden=cfg.id!==ub.id;
- $('calInfo').textContent=cfg.id===ub.id?'Diyanet takvimi · '+fmt(dates[0])+' – '+fmt(dates.at(-1))+' · '+dates.length+' gün. Site 6 saatte bir yeni günleri kontrol eder. Son kaynak kontrolü (yıl-ay) · '+read('verifiedMonth','2026-12')+'. Bu aralığın dışındaki vakitler eMushaf’tan alınır.':'Kaynak · eMushaf';
+ $('calInfo').textContent=cfg.id===ub.id?'Diyanet takvimi · '+fmt(dates[0])+' – '+fmt(dates.at(-1))+' · '+dates.length+' gün. Site 6 saatte bir yeni günleri kontrol eder. Son kaynak kontrolü (yıl-ay) · '+read('verifiedMonth','2026-12')+'. Takvimde bulunmayan günlerde yayın yapılmaz.':'Kaynak · eMushaf';
  $('month').replaceChildren();
  for(const m of new Set(keys.map(k=>k.slice(0,7)))){
   $('month').add(new Option(new Date(m+'-01').toLocaleDateString('tr-TR',{timeZone:'UTC',month:'long',year:'numeric'}),m))
