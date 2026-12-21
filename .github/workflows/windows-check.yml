@@ -1,0 +1,42 @@
+name: Windows Mescit testi
+on:
+  push:
+    paths:
+      - 'windows/*.cs'
+      - 'Mescit-Windows.zip'
+      - '.github/workflows/windows-check.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: windows-2022
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: .NET Framework schedule and preferences
+        shell: powershell
+        run: |
+          $csc = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+          & $csc /nologo /codepage:65001 /out:Test.exe /r:System.Runtime.Serialization.dll /r:System.Windows.Forms.dll /r:Microsoft.CSharp.dll windows/Calendar.cs windows/Settings.cs windows/Test.cs
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          .\Test.exe
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+      - name: Open packaged Windows form and check saved volume without playback or suspend
+        shell: powershell
+        run: |
+          Expand-Archive Mescit-Windows.zip -DestinationPath package
+          Add-Type -AssemblyName System.Windows.Forms
+          $app = [Reflection.Assembly]::LoadFrom("$pwd\package\Mescit.exe")
+          $type = $app.GetType('Mescit', $true)
+          foreach ($expected in @(20, 36, 81)) {
+            $form = [Activator]::CreateInstance($type)
+            try {
+              $slider = $form.Controls | Where-Object { $_ -is [Windows.Forms.TrackBar] }
+              if ($slider.Value -ne $expected) { throw "Expected volume $expected" }
+              if ($expected -eq 20) { $slider.Value = 36 } else { $slider.Value = 81 }
+              Write-Host "Windows form loaded with volume $expected"
+            } finally { $form.Dispose() }
+          }

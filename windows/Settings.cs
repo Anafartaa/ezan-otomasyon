@@ -1,0 +1,101 @@
+using System;
+using System.IO;
+using System.Globalization;
+using System.Runtime.InteropServices;
+using System.Windows.Forms;
+
+static class Preferences {
+    public static int Load(string path){
+        try{
+            int level;
+            if(int.TryParse(File.ReadAllText(path),out level)&&level>=1&&level<=100)return level;
+        }catch(IOException){}catch(UnauthorizedAccessException){}
+        return 20;
+    }
+    public static void Save(string path,int level){
+        if(level<1||level>100)throw new ArgumentOutOfRangeException("level");
+        var temp=path+".tmp";
+        File.WriteAllText(temp,level.ToString(CultureInfo.InvariantCulture));
+        if(File.Exists(path))File.Replace(temp,path,null);
+        else File.Move(temp,path);
+    }
+}
+
+static class Wake {
+    static Guid sleepGroup=new Guid("238c9fa8-0aad-41ed-83f4-97be242c8f20");
+    static Guid rtcWake=new Guid("bd3b718a-0680-4d9d-8ab2-e1d2b4ac806d");
+    [DllImport("powrprof.dll")]static extern uint PowerGetActiveScheme(IntPtr root,out IntPtr scheme);
+    [DllImport("powrprof.dll")]static extern uint PowerReadACValueIndex(IntPtr root,IntPtr scheme,ref Guid group,ref Guid setting,out uint index);
+    [DllImport("kernel32.dll")]static extern IntPtr LocalFree(IntPtr memory);
+    public static int Policy(){
+        IntPtr scheme=IntPtr.Zero;
+        try{
+            uint v;
+            if(PowerGetActiveScheme(IntPtr.Zero,out scheme)!=0||scheme==IntPtr.Zero)return -1;
+            if(PowerReadACValueIndex(IntPtr.Zero,scheme,ref sleepGroup,ref rtcWake,out v)!=0)return -1;
+            return (int)v;
+        }catch(EntryPointNotFoundException){return -1;}
+        finally{if(scheme!=IntPtr.Zero)LocalFree(scheme);}
+    }
+    [DllImport("powrprof.dll")]static extern uint PowerWriteACValueIndex(IntPtr root,IntPtr scheme,ref Guid group,ref Guid setting,uint index);
+    [DllImport("powrprof.dll")]static extern uint PowerSetActiveScheme(IntPtr root,IntPtr scheme);
+    public static bool EnablePluggedInTimers(){
+        IntPtr scheme=IntPtr.Zero;
+        try{
+            if(PowerGetActiveScheme(IntPtr.Zero,out scheme)!=0||scheme==IntPtr.Zero)return false;
+            uint oldValue;
+            if(PowerReadACValueIndex(IntPtr.Zero,scheme,ref sleepGroup,ref rtcWake,out oldValue)!=0)return false;
+            if(oldValue==1)return true;
+            if(oldValue!=0&&oldValue!=2)return false;
+            if(PowerWriteACValueIndex(IntPtr.Zero,scheme,ref sleepGroup,ref rtcWake,1)!=0)return false;
+            if(PowerSetActiveScheme(IntPtr.Zero,scheme)==0&&Policy()==1)return true;
+            PowerWriteACValueIndex(IntPtr.Zero,scheme,ref sleepGroup,ref rtcWake,oldValue);
+            PowerSetActiveScheme(IntPtr.Zero,scheme);
+            return false;
+        }finally{if(scheme!=IntPtr.Zero)LocalFree(scheme);}
+    }
+    public static string Stamp(DateTime ulaan){
+        return ulaan.AddHours(-8).ToString("yyyy-MM-dd'T'HH:mm:ss'Z'",CultureInfo.InvariantCulture);
+    }
+    public static bool OnTime(DateTime actual, DateTime expected){
+        double seconds=(actual-expected).TotalSeconds;
+        return seconds>=-4&&seconds<=45;
+    }
+    // Only used when the user explicitly requests sleep. No elevated login or stored credentials.
+    static string name;
+    static dynamic Folder(){
+        dynamic service=Activator.CreateInstance(Type.GetTypeFromProgID("Schedule.Service",true));
+        service.Connect();
+        return service.GetFolder(@"\");
+    }
+    public static void Remove(){
+        if(name==null)return;
+        try{Folder().DeleteTask(name,0);}catch{}
+        name=null;
+    }
+    public static void Register(DateTime when){
+        Remove();
+        dynamic svc=Activator.CreateInstance(Type.GetTypeFromProgID("Schedule.Service",true));
+        svc.Connect();
+        dynamic def=svc.NewTask(0);
+        def.RegistrationInfo.Description="Mescit • Tek seferlik sessiz uyandırma. Ses çalmaz.";
+        def.Settings.WakeToRun=true;
+        def.Settings.StartWhenAvailable=false;
+        def.Settings.DisallowStartIfOnBatteries=true;
+        def.Settings.ExecutionTimeLimit="PT1M";
+        def.Settings.DeleteExpiredTaskAfter="PT1H";
+        def.Principal.LogonType=3;
+        def.Principal.RunLevel=0;
+        dynamic trigger=def.Triggers.Create(1);
+        trigger.StartBoundary=Stamp(when);
+        trigger.EndBoundary=Stamp(when.AddMinutes(5));
+        trigger.Enabled=true;
+        dynamic action=def.Actions.Create(0);
+        action.Path=Application.ExecutablePath;
+        action.Arguments="--uyandir";
+        string id="MescitUB-"+Guid.NewGuid().ToString("N");
+        dynamic folder=svc.GetFolder(@"\");
+        folder.RegisterTaskDefinition(id,def,2,null,null,3,null);
+        name=id;
+    }
+}

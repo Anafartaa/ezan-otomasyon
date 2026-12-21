@@ -5,6 +5,21 @@ using System.Reflection;
 class Test {
     static void Expect(bool ok){if(!ok)throw new Exception("test failed");}
     public static void Main(){
+        var file=Path.Combine(Path.GetTempPath(),Guid.NewGuid().ToString("N")+".txt");
+        try{
+            Expect(Preferences.Load(file)==20);
+            foreach(int i in new[]{1,22,84,100,38}){
+                Preferences.Save(file,i);
+                Expect(Preferences.Load(file)==i);
+            }
+            File.WriteAllText(file,"999");
+            Expect(Preferences.Load(file)==20);
+        }finally{if(File.Exists(file))File.Delete(file);}
+        var test=new DateTime(2027,1,1,0,1,0);
+        Expect(Wake.Stamp(test)=="2026-12-31T16:01:00Z");
+        Expect(Wake.OnTime(test.AddSeconds(4),test));
+        Expect(!Wake.OnTime(test.AddSeconds(55),test)&&!Wake.OnTime(test.AddMinutes(-1),test));
+        Console.WriteLine("PASS: volume persistence, corrupt setting, UTC and wake window.");
         var c=CalendarData.Read(File.ReadAllBytes("ulan-batur.json"));
         int count=0,fridays=0,weekends=0;
         for(var d=new DateTime(2026,1,1);d<=c.End;d=d.AddDays(1)){

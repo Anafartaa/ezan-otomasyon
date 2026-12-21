@@ -1,21 +1,30 @@
-# Ulan Batur mescit yayını • Windows 11
+# Mescit 2.0 • Ulan Batur • Windows 10 ve 11
 
 Bu program yalnızca Ulan Batur için çalışır. Pazartesi–perşembe öğle, ikindi, akşam, cuma yalnızca ikindi ve akşam okunur. Cuma öğlesi, cumartesi, pazar, sabah ve yatsı için yayın yapılmaz. Güneşte de ses verilmez. Takvimin son günü ana ekranda gösterilir.
 
 ## İlk kurulum
 
-1. ZIP paketinde Tümünü ayıkla'yı seçin. Mescit.exe dosyasını çalıştırın. Program imzasızdır. Windows engellerse güvenlik ayarlarını kapatmayın. Kodu veya kaynağı kontrol edin. Yönetici izni gerekmez.
+1. Eski Mescit programını kapatın. Windows 10 veya 11 ve .NET Framework 4.8 ya da üstünü kullanın. Yeni ZIP paketinde Tümünü ayıkla'yı seçin. Mescit.exe dosyasını çalıştırın. Program imzasızdır. Windows engellerse güvenlik ayarlarını kapatmayın. Kodu veya kaynağı kontrol edin. Normal kullanım için yönetici izni gerekmez. Bilgisayarın güç ayarlarını değiştirme izni ayrı olabilir.
 2. Bilgisayarı prize bağlayın. Saati otomatik eşitleyin. Windows oturumu açık kalsın. Ekran kilitlenebilir. İlk denemede kapağı açık tutun. Bilgisayarı kapatmayın, oturumu kapatmayın ve hazırda bekletmeyin.
 3. İlk ses kontrolünde amfiyi kapalı tutun veya önce kulaklık kullanın. Laptopun kulaklık çıkışını yalnızca amfinin AUX / LINE IN girişine bağlayın. Hoparlör kablosuna veya diyafon hattına doğrudan bağlamayın. Windows Ayarlar → Sistem → Ses bölümünden varsayılan çıkış olarak kablolu çıkışı seçin. Çıkış aygıtını değiştirecekseniz önce otomasyonu durdurun.
 4. Windows bildirim seslerini ve sistem seslerini kapatın. Diğer sesli uygulamaları ve web yayınını kapatın. Yayın sırasında sistem sesi açık olduğundan başka uygulamaların sesi de amfiye gidebilir. Program fiziksel amfiyi kapatmaz. Amfinin sesini önce en düşük seviyeye alın.
-5. Mescit.exe içinde ezan sesini düşük tutarak “Başlat ve sessize al” düğmesine basın. Program varsayılan Windows çıkışını sessize alır ve yayın bitince tekrar sessize geçirir. Başlangıç ayarı %20’dir. Durdurduğunuzda ses kapalı kalır. Program dışında sesi açmak isterseniz önce amfiyi ayırın.
-6. “Sessiz uyku testi” düğmesine basıp onaylayın. İki dakika boyunca bilgisayara dokunmayın. Ekran karanlık kalabilir. Üç dakika sonra ekranı açıp pencerenin altındaki test sonucuna bakın. Hiç uyanmazsa güç düğmesine kısa basın. Başarılı bir testten sonra “Uykuya geç” etkinleşir. Yakın bir vakit varsa test ve uyku düğmeleri geçici olarak kapanır.
+5. Mescit.exe içinde ezan sesini düşük tutarak “Başlat ve sessize al” düğmesine basın. Program varsayılan Windows çıkışını sessize alır ve yayın bitince tekrar sessize geçirir. İlk ayar %20’dir. “Ezan sesi” çubuğunda seçtiğiniz değer anında kaydedilir ve sonraki açılışlarda yüklenir. Yayın sırasında da değiştirebilirsiniz. Kalıcı ayarı programdaki çubuktan yapın. Windows ses tuşları bu kaydı değiştirmez. Durdurduğunuzda ses kapalı kalır. Program dışında sesi açmak isterseniz önce amfiyi ayırın.
+6. Bilgisayar uyanık kalacaksa başka bir şey yapmanız gerekmez. Ekran kendi süresi dolunca kapanabilir. Uyku kullanmak istiyorsanız aşağıdaki testi yapın.
+
+## İsteğe bağlı uyku testi
+
+- “Uyandırmayı aç” görünüyorsa etkin güç planı zamanlayıcıları kısıtlıyordur. Düğmeyi seçip onaylarsanız yalnızca prize takılı kullanım için uyandırma izni açılır. Bu kalıcı ayar başka programlar için de geçerlidir. Geri almak için Güç Seçenekleri'nde önceki değeri seçin.
+- Çalışmalarınızı kaydedip “Sessiz uyku testi” düğmesini seçin. Her uyku isteğinde Windows zamanlayıcısına ek olarak tek seferlik bir Görev Zamanlayıcı görevi kurulmaya çalışılır. Görev sadece bilgisayarı uyandırmak içindir. Mevcut Windows oturumunda çalışır. Ezanı yalnızca açık olan program çalabilir. Program uyanınca görevi kaldırır. Görev kurulamazsa bu durum geçmişe yazılır.
+- İki dakika sonra uyanmaya çalışır. Test boyunca bilgisayara dokunmayın. Üç dakika bekleyin, sonra ekranı kontrol edin. Uyanmadıysa elle uyandırın. Ekranın karanlık kalması tek başına uyanmadığı anlamına gelmez. Uygulama penceresinin altında test sonucuna bakın. Test geçmeden “Uykuya geç” etkinleşmez. Yakın bir vakit varsa testi daha sonra yapın.
+
 7. “Uykuya geç” düğmesini seçin. Laptop uyur. Her yayından iki dakika önce uyanması için Windows’a zamanlayıcı kurulur. Program ezan vaktini bekler, yerel kaydı çalar, sesi kapatır ve bir sonraki vakti ayarlayıp tekrar uyku ister. Fare veya klavye kullanırsanız, amfi çıkışı değişirse veya fiş çekilirse yeniden uyutma iptal edilebilir. Durumu ekrandan kontrol edin.
 8. İlk gerçek yayını ve tekrar uykuya geçişi yerinde gözlemleyin. Windows güncellemesi, yeniden başlatma veya programın kapatılmasından sonra Mescit.exe dosyasını yeniden açıp otomasyonu başlatın. Aynı gün aynı vakti ikinci defa çalmaz. 10 saniyeden fazla geciken vakitler sonradan okunmaz.
 
 ## Uyanmazsa
 
-Denetim Masası → Güç Seçenekleri → Plan ayarlarını değiştir → Gelişmiş güç ayarlarını değiştir → Uyku → Uyandırma zamanlayıcılarına izin ver → Prize takılı → Etkinleştir. Bazı Windows 11 cihazlarında bu seçenek bulunmaz. Windows güç planı, Modern Standby veya donanım kısıtları otomatik uyanmayı engelleyebilir. Yeniden test edin. Test başarısızsa laptopu prize takılı ve uyanık bırakın. Yalnızca ekranın kapanmasına izin verin.
+Denetim Masası → Güç Seçenekleri → Plan ayarlarını değiştir → Gelişmiş güç ayarlarını değiştir → Uyku → Uyandırma zamanlayıcılarına izin ver → Prize takılı → Etkinleştir. Bazı Windows 10 ve 11 cihazlarında bu seçenek bulunmaz. Windows güç planı, Modern Standby veya donanım kısıtları otomatik uyanmayı engelleyebilir. Yeniden test edin. Test başarısızsa bilgisayarı gerekirse elle uyandırın. Laptopu prize takılı ve uyanık bırakın. “Başlat ve sessize al” etkin olduğu sürece program Windows’tan uyanık kalmasını ister. Yalnızca ekranın kapanmasına izin verin. Kapağı kapatmayın ve Başlat menüsünden uykuya geçirmeyin. Gerekirse Ayarlar → Güç bölümünde prize takılıyken uyku süresini “Hiçbir zaman” yapın.
+
+Sorun sürerse Win+R ile %LOCALAPPDATA%\MescitUB klasörünü açın. gecmis.txt içinde testin planlanan saati ve sonucu yer alır. ses.txt yalnızca kaydedilen ses seviyesini içerir.
 
 ## Kayıt ve takvim
 
