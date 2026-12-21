@@ -76,6 +76,13 @@ static class Wake {
     public static string Stamp(DateTime ulaan){
         return ulaan.AddHours(-8).ToString("yyyy-MM-dd'T'HH:mm:ss'Z'",CultureInfo.InvariantCulture);
     }
+    public static bool ShouldResume(DateTime now, DateTime target, bool signaled, TimeSpan gap){
+        return now>=target && (signaled || gap.TotalSeconds>=8);
+    }
+    public static string SignalResult(float peak){
+        if(peak<0)return "Windows çıkış ölçeri okunamadı.";
+        return peak>0.00001f?"Windows çıkışında ses sinyali görüldü.":"Ses sinyali görülmedi. Windows ses karıştırıcısını ve çıkışı kontrol edin.";
+    }
     public static bool OnTime(DateTime actual, DateTime expected){
         double seconds=(actual-expected).TotalSeconds;
         return seconds>=-4&&seconds<=45;

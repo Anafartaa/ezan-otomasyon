@@ -1,4 +1,4 @@
-# Mescit 2.2 • Ulan Batur • Windows 10 ve 11
+# Mescit 2.3 • Ulan Batur • Windows 10 ve 11
 
 Bu program yalnızca Ulan Batur için çalışır. Pazartesi–perşembe öğle, ikindi, akşam, cuma yalnızca ikindi ve akşam okunur. Cuma öğlesi, cumartesi, pazar, sabah ve yatsı için yayın yapılmaz. Güneşte de ses verilmez. Takvimin son günü ana ekranda gösterilir.
 
@@ -10,6 +10,14 @@ Bu program yalnızca Ulan Batur için çalışır. Pazartesi–perşembe öğle,
 4. Windows bildirim seslerini ve sistem seslerini kapatın. Diğer sesli uygulamaları ve web yayınını kapatın. Yayın sırasında sistem sesi açık olduğundan başka uygulamaların sesi de amfiye gidebilir. Program fiziksel amfiyi kapatmaz. Amfinin sesini önce en düşük seviyeye alın.
 5. Mescit.exe içinde ezan sesini düşük tutarak “Başlat ve sessize al” düğmesine basın. Program varsayılan Windows çıkışını sessize alır ve yayın bitince tekrar sessize geçirir. İlk ayar %20’dir. “Ezan sesi” çubuğunda seçtiğiniz değer anında kaydedilir ve sonraki açılışlarda yüklenir. Yayın sırasında da değiştirebilirsiniz. Kalıcı ayarı programdaki çubuktan yapın. Windows ses tuşları bu kaydı değiştirmez. Durdurduğunuzda ses kapalı kalır. Program dışında sesi açmak isterseniz önce amfiyi ayırın.
 6. Bilgisayar uyanık kalacaksa başka bir şey yapmanız gerekmez. Ekran kendi süresi dolunca kapanabilir. Uyku kullanmak istiyorsanız aşağıdaki testi yapın.
+
+## Ses çıkışını kontrol etme
+
+Başlat ve sessize al seçildikten sonra önce “Şimdi ses dene” ile kulaklıkta iki bip duymayı bekleyin. Testi kısık sesle ve amfiyi ayırarak başlatın. Bu deneme bilgisayarı uyutmaz. Bir sonraki vakte 45 saniyeden az kalmışsa deneme kapalıdır.
+
+Ses gelmezse “Geçmişi aç” düğmesine basın. Windows çıkış ölçeri yalnızca bilgisayarın ses çıkışındaki sinyali ölçer. Amfi veya kulaklığa ses ulaştığını doğrulayamaz. Windows’ta yanlış çıkış seçiliyse ya da Mescit uygulaması ses karıştırıcısında sessizdeyse ses gelmeyebilir. Çıkışı değiştirmeden önce otomasyonu durdurun, kulaklık çıkışını seçin, ardından yeniden başlatın.
+
+Uyanıkken ses alıyorsanız aşağıdaki sesli uyku testini yapın. Uykudan sonra ses alamazsanız “Uykuya geç” seçeneğini kullanmayın. Bilgisayarı fişte ve kapağı açık tutarak yalnızca ekranın kapanmasına izin verin.
 
 ## İsteğe bağlı uyku testi
 

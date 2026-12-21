@@ -32,10 +32,19 @@ interface Endpoint {
     void SetMute([MarshalAs(UnmanagedType.Bool)]bool value,IntPtr context);
     void GetMute([MarshalAs(UnmanagedType.Bool)]out bool muted);
 }
+[ComImport,Guid("C02216F6-8C67-4B5B-9D00-D008E73E0064"),InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+interface OutputMeter {
+    void GetPeakValue(out float peak);
+}
 class Output : IDisposable {
+    OutputMeter meter;
+    public float Peak(){
+        if(meter==null)return -1;
+        try{float value;meter.GetPeakValue(out value);return value;}catch(COMException){return -1;}
+    }
     public string Id;
     Endpoint volume;
-    public Output(){
+    public Output(bool measure=false){
         var enumerator=(Enumerator)new AudioEnumerator();
         Device d=null;
         try {
@@ -43,6 +52,10 @@ class Output : IDisposable {
             d.GetId(out Id);
             Guid g=typeof(Endpoint).GUID;
             object o; d.Activate(ref g,23,IntPtr.Zero,out o); volume=(Endpoint)o;
+            if(measure)try{
+                g=typeof(OutputMeter).GUID;
+                d.Activate(ref g,23,IntPtr.Zero,out o);meter=(OutputMeter)o;
+            }catch(COMException){}
         } finally {
             if(d!=null)Marshal.ReleaseComObject(d);
             Marshal.ReleaseComObject(enumerator);
@@ -55,13 +68,14 @@ class Output : IDisposable {
         if(muted!=on)throw new InvalidOperationException("Windows ses ayarı uygulanamadı.");
     }
     public void SetLevel(int value){volume.SetScalar(value/100f,IntPtr.Zero);}
-    public void Dispose(){if(volume!=null)Marshal.ReleaseComObject(volume);volume=null;}
+    public void Dispose(){if(meter!=null)Marshal.ReleaseComObject(meter);meter=null;if(volume!=null)Marshal.ReleaseComObject(volume);volume=null;}
 }
 static class Native {
     [DllImport("kernel32.dll",SetLastError=true,CharSet=CharSet.Unicode)]
     public static extern IntPtr CreateWaitableTimer(IntPtr attr,bool manual,string name);
     [DllImport("kernel32.dll",SetLastError=true)]
     static extern bool SetWaitableTimer(IntPtr timer,ref long when,int period,IntPtr call,IntPtr arg,bool resume);
+    [DllImport("kernel32.dll")]public static extern uint WaitForSingleObject(IntPtr handle,uint milliseconds);
     [DllImport("kernel32.dll")]public static extern bool CancelWaitableTimer(IntPtr timer);
     [DllImport("kernel32.dll")]public static extern bool CloseHandle(IntPtr timer);
     [DllImport("kernel32.dll")]public static extern uint SetThreadExecutionState(uint state);
