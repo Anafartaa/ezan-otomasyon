@@ -8,16 +8,40 @@ static class Preferences {
     public static int Load(string path){
         try{
             int level;
-            if(int.TryParse(File.ReadAllText(path),out level)&&level>=1&&level<=100)return level;
+            if(int.TryParse(File.ReadAllText(path),out level)&&level>=0&&level<=100)return level;
         }catch(IOException){}catch(UnauthorizedAccessException){}
         return 20;
     }
     public static void Save(string path,int level){
-        if(level<1||level>100)throw new ArgumentOutOfRangeException("level");
+        if(level<0||level>100)throw new ArgumentOutOfRangeException("level");
         var temp=path+".tmp";
         File.WriteAllText(temp,level.ToString(CultureInfo.InvariantCulture));
         if(File.Exists(path))File.Replace(temp,path,null);
         else File.Move(temp,path);
+    }
+}
+
+interface IVolume {
+    int Level {get;set;}
+    void Mute(bool on);
+}
+
+static class VolumeSync {
+    public static int Percent(float scalar){
+        if(float.IsNaN(scalar)||scalar<0||scalar>1)throw new InvalidDataException("Windows ses düzeyi geçersiz.");
+        return (int)Math.Round(scalar*100f,MidpointRounding.AwayFromZero);
+    }
+    // Only startup, resume and moving the slider write a value. Ordinary polls
+    // read back the actual level, including any rounding by the audio driver.
+    public static int Update(IVolume device,bool silent,int? requested=null){
+        if(silent)device.Mute(true);
+        if(requested.HasValue)device.Level=requested.Value;
+        if(silent&&requested.HasValue)device.Mute(true);
+        return device.Level;
+    }
+    public static int Decibels(float peak){
+        if(peak<=0)return -60;
+        return Math.Max(-60,Math.Min(0,(int)Math.Round(20*Math.Log10(peak))));
     }
 }
 

@@ -2,16 +2,46 @@ using System;
 using System.IO;
 using System.Collections.Generic;
 using System.Reflection;
+class FakeVolume : IVolume {
+    public bool Muted;
+    public int Current,Writes;
+    public bool WasMutedAtWrite;
+    public int Level {
+        get{return Current;}
+        set{WasMutedAtWrite=Muted;Current=value;Writes++;}
+    }
+    public void Mute(bool on){Muted=on;}
+}
 class Test {
     static void Expect(bool ok){if(!ok)throw new Exception("test failed");}
     public static void Main(){
         var file=Path.Combine(Path.GetTempPath(),Guid.NewGuid().ToString("N")+".txt");
         try{
             Expect(Preferences.Load(file)==20);
-            foreach(int i in new[]{1,22,84,100,38}){
+            foreach(int i in new[]{0,1,22,84,100,38}){
                 Preferences.Save(file,i);
                 Expect(Preferences.Load(file)==i);
             }
+            var device=new FakeVolume{Current=88};
+            // Apply a saved target only after muting, then follow Windows without writing it back.
+            Expect(VolumeSync.Update(device,true,28)==28&&device.WasMutedAtWrite&&device.Muted);
+            device.Current=58;device.Muted=false;
+            int observed=VolumeSync.Update(device,true);
+            Expect(observed==58&&device.Muted&&device.Writes==1);
+            Preferences.Save(file,observed);
+            device.Current=94;
+            Expect(VolumeSync.Update(device,true,Preferences.Load(file))==58&&device.Muted);
+            device.Muted=false;
+            Expect(VolumeSync.Update(device,false,19)==19&&!device.Muted);
+            device.Current=0;
+            Expect(VolumeSync.Update(device,false)==0&&device.Writes==3);
+            device.Muted=true;
+            Expect(VolumeSync.Update(device,false,45)==45&&device.Muted);
+            for(int level=0;level<=100;level++)Expect(VolumeSync.Percent(level/100f)==level);
+            Expect(VolumeSync.Percent(0.5799f)==58&&VolumeSync.Percent(0.285f)==29);
+            Expect(VolumeSync.Decibels(0f)==-60&&VolumeSync.Decibels(1f)==0);
+            Expect(VolumeSync.Decibels(0.5f)==-6&&VolumeSync.Decibels(0.1f)==-20);
+            Console.WriteLine("PASS: bidirectional volume, mute, resume, zero level and peak scale.");
             File.WriteAllText(file,"999");
             Expect(Preferences.Load(file)==20);
         }finally{if(File.Exists(file))File.Delete(file);}

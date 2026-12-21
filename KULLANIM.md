@@ -1,4 +1,4 @@
-# Mescit 2.4 • Ulan Batur • Windows 10 ve 11
+# Mescit 2.5 • Ulan Batur • Windows 10 ve 11
 
 Bu program yalnızca Ulan Batur için çalışır. Pazartesi–perşembe öğle, ikindi, akşam, cuma yalnızca ikindi ve akşam okunur. Cuma öğlesi, cumartesi, pazar, sabah ve yatsı için yayın yapılmaz. Güneşte de ses verilmez. Takvimin son günü ana ekranda gösterilir.
 
@@ -8,8 +8,15 @@ Bu program yalnızca Ulan Batur için çalışır. Pazartesi–perşembe öğle,
 2. Bilgisayarı prize bağlayın. Saati otomatik eşitleyin. Windows oturumu açık kalsın. Ekran kilitlenebilir. İlk denemede kapağı açık tutun. Bilgisayarı kapatmayın, oturumu kapatmayın ve hazırda bekletmeyin.
 3. İlk ses kontrolünde amfiyi kapalı tutun veya önce kulaklık kullanın. Laptopun kulaklık çıkışını yalnızca amfinin AUX / LINE IN girişine bağlayın. Hoparlör kablosuna veya diyafon hattına doğrudan bağlamayın. Windows Ayarlar → Sistem → Ses bölümünden varsayılan çıkış olarak kablolu çıkışı seçin. Çıkış aygıtını değiştirecekseniz önce otomasyonu durdurun.
 4. Windows bildirim seslerini ve sistem seslerini kapatın. Diğer sesli uygulamaları ve web yayınını kapatın. Yayın sırasında sistem sesi açık olduğundan başka uygulamaların sesi de amfiye gidebilir. Program fiziksel amfiyi kapatmaz. Amfinin sesini önce en düşük seviyeye alın.
-5. Mescit.exe içinde ezan sesini düşük tutarak “Başlat ve sessize al” düğmesine basın. Program varsayılan Windows çıkışını sessize alır ve yayın bitince tekrar sessize geçirir. İlk ayar %20’dir. “Ezan sesi” çubuğunda seçtiğiniz değer anında kaydedilir ve sonraki açılışlarda yüklenir. Yayın sırasında da değiştirebilirsiniz. Kalıcı ayarı programdaki çubuktan yapın. Windows ses tuşları bu kaydı değiştirmez. Durdurduğunuzda ses kapalı kalır. Program dışında sesi açmak isterseniz önce amfiyi ayırın.
+5. “Kayıtlı ses” çubuğunu düşük bir seviyeye getirin. İlk ayar %20’dir. “Başlat ve sessize al” düğmesine basınca Mescit önce varsayılan Windows çıkışını sessize alır ve kayıtlı seviyeyi uygular. Otomasyon durunca eşitleme sona erer ve çıkış sessizde kalır. Program dışında sesi açmadan önce amfiyi ayırın.
 6. Bilgisayar uyanık kalacaksa başka bir şey yapmanız gerekmez. Ekran kendi süresi dolunca kapanabilir. Uyku kullanmak istiyorsanız aşağıdaki testi yapın.
+
+## Windows sesi ve sinyal göstergesi
+
+- Otomasyon açıkken “Windows sesi” çubuğu ile bilgisayarın varsayılan çıkış düzeyi birlikte değişir. Mescit’teki çubuğu hareket ettirin veya Windows ses tuşlarını kullanın. Mescit son yüzdeyi kaydeder ve uyanınca aynı çıkışa uygular. Otomasyon kapalıyken yalnızca kayıtlı ayarı düzenlersiniz.
+- “Çıkış sessizde” yazarken de ses düzeyi ayarlanabilir. Windows ses tuşları bazı bilgisayarlarda sesi kısa süreliğine açabilir. Mescit yayın ve test dışında yeniden sessize alır. Amfi bağlıyken ayar için uygulamadaki çubuğu tercih edin.
+- **%0 seçilirse o vakitte ezan çalmaz.** Bu değer de kaydedilir. Sesli testi ve otomatik uykuyu kullanmak için sesi yükseltin.
+- Test ve ezan sırasında alttaki yeşil çubuk Windows çıkışının anlık dijital sinyalini gösterir. dBFS ölçeğinde 0 en yüksek değerdir. Bu ölçüm seçilen ses yüzdesinden ayrıdır. Odanın ses şiddetini ve AUX kablosunun diğer ucunu ölçmez.
 
 ## Ses çıkışını kontrol etme
 

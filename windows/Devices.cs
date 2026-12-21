@@ -36,7 +36,7 @@ interface Endpoint {
 interface OutputMeter {
     void GetPeakValue(out float peak);
 }
-class Output : IDisposable {
+class Output : IDisposable, IVolume {
     OutputMeter meter;
     public float Peak(){
         if(meter==null)return -1;
@@ -68,7 +68,13 @@ class Output : IDisposable {
         volume.GetMute(out muted);
         if(muted!=on)throw new InvalidOperationException("Windows ses ayarı uygulanamadı.");
     }
-    public void SetLevel(int value){volume.SetScalar(value/100f,IntPtr.Zero);}
+    public int Level {
+        get{float scalar;volume.GetScalar(out scalar);return VolumeSync.Percent(scalar);}
+        set{
+            if(value<0||value>100)throw new ArgumentOutOfRangeException("value");
+            volume.SetScalar(value/100f,IntPtr.Zero);
+        }
+    }
     public void Dispose(){if(meter!=null)Marshal.ReleaseComObject(meter);meter=null;if(volume!=null)Marshal.ReleaseComObject(volume);volume=null;}
 }
 static class Native {
