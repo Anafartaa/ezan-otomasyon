@@ -62,7 +62,7 @@ class Mescit : Form {
     }
     public Mescit(){
         Directory.CreateDirectory(dir);
-        Text="Mescit 2.0  •  Ulan Batur  •  Windows 10 / 11";BackColor=Color.FromArgb(241,247,245);
+        Text="Mescit 2.1  •  Ulan Batur  •  Windows 10 / 11";BackColor=Color.FromArgb(241,247,245);
         Font=new Font("Segoe UI",10);AutoScaleMode=AutoScaleMode.None;
         FormBorderStyle=FormBorderStyle.FixedSingle;MaximizeBox=false;
         ClientSize=new Size(670,616);StartPosition=FormStartPosition.CenterScreen;
@@ -78,7 +78,7 @@ class Mescit : Form {
         volume.SetBounds(208,300,430,39);volume.ValueChanged+=(s,e)=>SetVolume();Controls.Add(volume);
         start=AddButton("Başlat ve sessize al",24,212,(s,e)=>{if(active)Stop("Durduruldu. Çıkış sessizde.");else StartSystem();});
         sleep=AddButton("Uykuya geç",246,180,(s,e)=>EnterSleep(false));
-        trial=AddButton("Sessiz uyku testi",436,210,(s,e)=>EnterSleep(true));
+        trial=AddButton("Sessiz test · 1 dk",436,210,(s,e)=>EnterSleep(true));
         sleep.Enabled=trial.Enabled=false;
         power=TextAt("",24,404,462,47,10,true);
         settings=AddButton("Güç ayarları",495,151,(s,e)=>{
@@ -221,12 +221,12 @@ class Mescit : Form {
     }
     void EnterSleep(bool test){
         if(!active||playing!=null||!Native.AC||next==null||(!test&&!passed))return;
-        string text=test?"Laptop 2 dakika uyuyacak. Uyanınca ekranı açmayı deneyecek. 3 dakika bekleyin. Bu testte ses çalmaz.":"Laptop her yayından 2 dakika önce uyanıp yayın bitince yeniden uyuyacak. Çalışmalarınızı kaydettiniz mi?";
+        string text=test?"Laptop 1 dakika sonra uyanacak şekilde ayarlanır. Test boyunca bilgisayara dokunmayın. Bu testte ses çalmaz.":"Laptop her yayından 2 dakika önce uyanıp yayın bitince yeniden uyuyacak. Çalışmalarınızı kaydettiniz mi?";
         if(MessageBox.Show(text+"\nWindows’a tek kullanımlık uyandırma görevi de eklenecek. Devam edilsin mi?","Mescit",MessageBoxButtons.YesNo,MessageBoxIcon.Question)!=DialogResult.Yes)return;
         try{
             var now=CalendarData.Now;
-            if(!active||next==null||next.Wake<=now.AddMinutes(test?3:0.5)||playing!=null||!Native.AC)return;
-            if(test){passed=false;probe=now.AddMinutes(2);}
+            if(!active||next==null||next.Wake<=now.AddMinutes(test?2:0.5)||playing!=null||!Native.AC)return;
+            if(test){passed=false;probe=Wake.TestTarget(now);}
             wakeAt=DateTime.MinValue;SetWake(test?probe:next.Wake);
             input=Native.Input();cycling=!test;Suspend();
         }catch(Exception e){AwakeOnly(e.Message);}
@@ -316,7 +316,7 @@ class Mescit : Form {
             Hold(true);
             bool ready=Native.AC&&next.Wake>now.AddSeconds(30)&&policy!=0&&policy!=2;
             sleep.Enabled=ready&&passed;
-            trial.Enabled=ready&&next.Wake>now.AddMinutes(3);
+            trial.Enabled=ready&&next.Wake>now.AddMinutes(2);
             if(near&&next.At<=now.AddSeconds(12))Prepare();
             if(!near&&mediaOpen)Quiet();
             if(next.Due(now)){Play(next);return;}

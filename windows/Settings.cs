@@ -54,6 +54,7 @@ static class Wake {
             return false;
         }finally{if(scheme!=IntPtr.Zero)LocalFree(scheme);}
     }
+    public static DateTime TestTarget(DateTime now){return now.AddSeconds(60);}
     public static string Stamp(DateTime ulaan){
         return ulaan.AddHours(-8).ToString("yyyy-MM-dd'T'HH:mm:ss'Z'",CultureInfo.InvariantCulture);
     }

@@ -1,4 +1,4 @@
-# Mescit 2.0 • Ulan Batur • Windows 10 ve 11
+# Mescit 2.1 • Ulan Batur • Windows 10 ve 11
 
 Bu program yalnızca Ulan Batur için çalışır. Pazartesi–perşembe öğle, ikindi, akşam, cuma yalnızca ikindi ve akşam okunur. Cuma öğlesi, cumartesi, pazar, sabah ve yatsı için yayın yapılmaz. Güneşte de ses verilmez. Takvimin son günü ana ekranda gösterilir.
 
@@ -14,8 +14,8 @@ Bu program yalnızca Ulan Batur için çalışır. Pazartesi–perşembe öğle,
 ## İsteğe bağlı uyku testi
 
 - “Uyandırmayı aç” görünüyorsa etkin güç planı zamanlayıcıları kısıtlıyordur. Düğmeyi seçip onaylarsanız yalnızca prize takılı kullanım için uyandırma izni açılır. Bu kalıcı ayar başka programlar için de geçerlidir. Geri almak için Güç Seçenekleri'nde önceki değeri seçin.
-- Çalışmalarınızı kaydedip “Sessiz uyku testi” düğmesini seçin. Her uyku isteğinde Windows zamanlayıcısına ek olarak tek seferlik bir Görev Zamanlayıcı görevi kurulmaya çalışılır. Görev sadece bilgisayarı uyandırmak içindir. Mevcut Windows oturumunda çalışır. Ezanı yalnızca açık olan program çalabilir. Program uyanınca görevi kaldırır. Görev kurulamazsa bu durum geçmişe yazılır.
-- İki dakika sonra uyanmaya çalışır. Test boyunca bilgisayara dokunmayın. Üç dakika bekleyin, sonra ekranı kontrol edin. Uyanmadıysa elle uyandırın. Ekranın karanlık kalması tek başına uyanmadığı anlamına gelmez. Uygulama penceresinin altında test sonucuna bakın. Test geçmeden “Uykuya geç” etkinleşmez. Yakın bir vakit varsa testi daha sonra yapın.
+- Çalışmalarınızı kaydedip “Sessiz test · 1 dk” düğmesini seçin. Her uyku isteğinde Windows zamanlayıcısına ek olarak tek seferlik bir Görev Zamanlayıcı görevi kurulmaya çalışılır. Görev sadece bilgisayarı uyandırmak içindir. Mevcut Windows oturumunda çalışır. Ezanı yalnızca açık olan program çalabilir. Program uyanınca görevi kaldırır. Görev kurulamazsa bu durum geçmişe yazılır.
+- Test süresi 60 saniyedir. Bu süre boyunca bilgisayara dokunmayın. Süre dolunca ekranı kontrol edin. Uyanmadıysa elle uyandırın. Ekranın karanlık kalması tek başına uyanmadığı anlamına gelmez. Uygulama penceresinin altında test sonucuna bakın. Test geçmeden “Uykuya geç” etkinleşmez. Yakın bir vakit varsa testi daha sonra yapın.
 
 7. “Uykuya geç” düğmesini seçin. Laptop uyur. Her yayından iki dakika önce uyanması için Windows’a zamanlayıcı kurulur. Program ezan vaktini bekler, yerel kaydı çalar, sesi kapatır ve bir sonraki vakti ayarlayıp tekrar uyku ister. Fare veya klavye kullanırsanız, amfi çıkışı değişirse veya fiş çekilirse yeniden uyutma iptal edilebilir. Durumu ekrandan kontrol edin.
 8. İlk gerçek yayını ve tekrar uykuya geçişi yerinde gözlemleyin. Windows güncellemesi, yeniden başlatma veya programın kapatılmasından sonra Mescit.exe dosyasını yeniden açıp otomasyonu başlatın. Aynı gün aynı vakti ikinci defa çalmaz. 10 saniyeden fazla geciken vakitler sonradan okunmaz.
