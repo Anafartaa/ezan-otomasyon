@@ -256,7 +256,7 @@ const ready=(async()=>{
  try{
  db=await new Promise((resolve,reject)=>{const r=indexedDB.open('MescitMedineAudio',1);r.onupgradeneeded=()=>r.result.createObjectStore('audio');r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)});
  [custom,morning]=await Promise.all([dbOp('file'),dbOp('morning')])
- }catch{issue='Kayıt deposu açılamadı. YouTube kullanılacak.'}tracks()
+ }catch{issue='Kayıt deposu açılamadı.'}try{if(!custom){const r=await fetch('ezan.mp3');if(!r.ok)throw Error();custom=new File([await r.blob()],'İshak Danış Yatsı Ezanı.mp3',{type:'audio/mpeg'})}}catch{issue='Ezan kaydı indirilemedi. YouTube kullanılacak.'}tracks()
 })();
 function sound(){
  if(!ctx){ctx=new AudioContext();gain=ctx.createGain();gain.connect(ctx.destination);gain.gain.value=cfg.volume/100}
