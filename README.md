@@ -1,6 +1,6 @@
 # Mescit • Ulan Batur
 
-[Siteyi aç](https://anafartaa.github.io/ezan-otomasyon/) · [Windows 10 ve 11 için Mescit 2.5 paketini indir](https://anafartaa.github.io/ezan-otomasyon/Mescit-Windows.zip?v=2.5) · [Kullanım kılavuzu](KULLANIM.md)
+[Siteyi aç](https://anafartaa.github.io/ezan-otomasyon/) · [Windows 10 ve 11 için Mescit 2.6 paketini indir](https://anafartaa.github.io/ezan-otomasyon/Mescit-Windows.zip?v=2.6) · [Kullanım kılavuzu](KULLANIM.md)
 
 | Gün | Otomatik yayın |
 |---|---|
@@ -11,6 +11,10 @@
 Ulan Batur için [Diyanet'in yıllık ve aylık tabloları](https://namazvakitleri.diyanet.gov.tr/tr-TR/15534/ulan-bator-namaz-vakitleri) kullanılır. Takvim UTC+8 saatine göre çalışır. GitHub Actions, scripts/update_calendar.py ile her gün veriyi kontrol eder. Kontroller başarısız olursa mevcut takvim korunur. Uygulama internete bağlanabildiğinde yeni takvimi alır. Kayıtlı günler biterse yayın durur.
 
 Windows sürümü, varsayılan ses çıkışını etkin olduğu sürece yayın dışında sessize alır. Otomasyon açıkken Windows sesiyle programın ses çubuğu çift yönlü eşitlenir. Son seviye kaydedilir. Test ve ezan sırasında çıkış sinyalini canlı izleyebilirsiniz. Otomasyon çalışırken bilgisayar uyanık bekler. İsteğe bağlı uyku desteği bilgisayarın donanımı ve güç planına bağlıdır. Web sürümünde bilgisayar uyanık kalmalıdır. İki sürümün yayınını birlikte açmayın.
+
+## Test laptopunun sesini geri açma
+
+Amfiyi ayırıp eski sürümü kapatın. Mescit 2.6 içinde otomasyonu başlatmadan **Sesi aç · %20** düğmesini kullanın. **Ayarları geri al** ise bu sürümle kaydedilmiş önceki Windows ses ayarını geri yükler.
 
 ## Derleme
 

@@ -1,6 +1,16 @@
-# Mescit 2.5 • Ulan Batur • Windows 10 ve 11
+# Mescit 2.6 • Ulan Batur • Windows 10 ve 11
 
 Bu program yalnızca Ulan Batur için çalışır. Pazartesi–perşembe öğle, ikindi, akşam, cuma yalnızca ikindi ve akşam okunur. Cuma öğlesi, cumartesi, pazar, sabah ve yatsı için yayın yapılmaz. Güneşte de ses verilmez. Takvimin son günü ana ekranda gösterilir.
+
+## Testten sonra bilgisayarın sesi gelmiyorsa
+
+1. Amfi/AUX kablosunu ayırın. Diğer sesli uygulamaları ve açık olan eski Mescit sürümünü kapatın. Windows’ta Ayarlar → Sistem → Ses altında laptopun hoparlörlerini seçin.
+2. Mescit 2.6’yı açın. Otomasyonu başlatmadan **Sesi aç · %20** düğmesine basıp onaylayın. Bu düğme yayını, ses eşitlemeyi ve bekleyen uyku testini durdurur. Seçili Windows çıkışını %20’ye ayarlayıp sessizden çıkarır. Mescit’te kayıtlı ezan düzeyini değiştirmez.
+3. Windows’un kendi ses testini deneyin. Ses gelmezse Windows ses karıştırıcısını ve seçili çıkışı kontrol edin. Program amfiyi, sürücüleri ve diğer uygulamaların kendi ses ayarlarını değiştirmez.
+
+**Ayarları geri al** seçili çıkışın otomasyon öncesindeki düzeyini ve sessiz durumunu geri yükler. Önce amfiyi ayırın ve ekrandaki düzeyi kontrol edin. Başlangıçta ses kapalıysa geri yüklenince yine kapalı olur. Bu durumda **Sesi aç · %20** düğmesini kullanabilirsiniz. Eski sürümlerde yedek olmadığı için onayınızla %20 önerilir. İki düğme de önce otomasyonu durdurur. Onayı iptal ederseniz otomasyon kapalı kalır.
+
+2.6 ile Mescit’in açtığı prize takılı uyandırma izni için aynı güç planında ayrıca geri alma onayı istenir. Eski sürümlerin değiştirdiği güç ayarları için yedek yoktur. Normal durdurma ve kapatma işlemi, amfiye başka ses gitmemesi için otomasyonun yönettiği çıkışı sessizde bırakır.
 
 ## İlk kurulum
 

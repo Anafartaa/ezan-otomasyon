@@ -14,7 +14,37 @@ class FakeVolume : IVolume {
 }
 class Test {
     static void Expect(bool ok){if(!ok)throw new Exception("test failed");}
+    static void TestRestore(){
+        string dir=Path.Combine(Path.GetTempPath(),Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        try{
+            const string speakers="{0.0.0.00000000}.{aaaa1111-bbbb-cccc-dddd-eeeeeeeeeeee}";
+            const string phones="headphones";
+            var device=new FakeVolume{Current=95,Muted=true};
+            Expect(SoundBackup.Read(dir,speakers)==null);
+            // Recovery for old versions has no dependency on a saved value.
+            var quick=new SoundBackup(speakers,20,false);
+            Expect(quick.Apply(speakers,device)==20&&!device.Muted&&device.WasMutedAtWrite);
+            new SoundBackup(speakers,37,false).Save(dir);
+            new SoundBackup(speakers,90,true).Save(dir);
+            var original=SoundBackup.Read(dir,speakers);
+            Expect(original.Level==37&&!original.Muted&&SoundBackup.Read(dir,phones)==null);
+            int writes=device.Writes;
+            bool refused=false;
+            try{original.Apply(phones,device);}catch(InvalidOperationException){refused=true;}
+            Expect(refused&&device.Writes==writes);
+            new SoundBackup(phones,0,true).Save(dir);
+            Expect(SoundBackup.Read(dir,phones).Apply(phones,device)==0&&device.Muted);
+            Expect(original.Apply(speakers,device)==37&&!device.Muted&&device.WasMutedAtWrite);
+            original.Forget(dir);
+            Expect(SoundBackup.Read(dir,speakers)==null&&SoundBackup.Read(dir,phones)!=null);
+            new SoundBackup(phones,41,false).Save(dir);
+            Expect(SoundBackup.Read(dir,phones).Level==41);
+            Console.WriteLine("PASS: legacy unmute, saved volume, mute, restart, separate outputs and device swap.");
+        }finally{Directory.Delete(dir,true);}
+    }
     public static void Main(){
+        TestRestore();
         var file=Path.Combine(Path.GetTempPath(),Guid.NewGuid().ToString("N")+".txt");
         try{
             Expect(Preferences.Load(file)==20);

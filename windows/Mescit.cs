@@ -135,7 +135,7 @@ class Mescit : Form {
     }
     public Mescit(){
         Directory.CreateDirectory(dir);
-        Text="Mescit 2.5  •  Ulan Batur  •  Windows 10 / 11";BackColor=Color.FromArgb(241,247,245);
+        Text="Mescit 2.6  •  Ulan Batur  •  Windows 10 / 11";BackColor=Color.FromArgb(241,247,245);
         Font=new Font("Segoe UI",10);AutoScaleMode=AutoScaleMode.None;
         FormBorderStyle=FormBorderStyle.FixedSingle;MaximizeBox=false;
         ClientSize=new Size(670,616);StartPosition=FormStartPosition.CenterScreen;
@@ -155,7 +155,7 @@ class Mescit : Form {
         meter.SetBounds(220,321,406,10);Controls.Add(meter);
         meterFill=new Panel{BackColor=green};meterFill.SetBounds(0,0,0,10);meter.Controls.Add(meterFill);
         monitor.Tick+=(s,e)=>MonitorAudio();
-        start=AddButton("Başlat ve sessize al",24,178,(s,e)=>{if(active)Stop("Durduruldu. Çıkış sessizde.");else StartSystem();});
+        start=AddButton("Başlat ve sessize al",24,178,(s,e)=>{if(active)Stop("Durduruldu. Ses kapalı kaldı. Amfiyi ayırdıktan sonra Ayarları geri al’ı seçebilirsiniz.");else StartSystem();});
         sleep=AddButton("Uykuya geç",210,120,(s,e)=>EnterSleep(false));
         trial=AddButton("Sessiz test · 1 dk",338,150,(s,e)=>EnterSleep(true));
         audible=AddButton("Sesli test · 1 dk",496,150,(s,e)=>EnterSleep(true,true));
@@ -167,7 +167,7 @@ class Mescit : Form {
                 string prompt="Etkin güç planında yalnızca prize takılıyken uyandırma zamanlayıcıları açılsın mı? Bu kalıcı ayar diğer uygulamaların da bilgisayarı uyandırmasına izin verir. Pil ayarına dokunulmaz. Önceki ayar: "+(policy==0?"Devre dışı":"Yalnızca önemli zamanlayıcılar")+".";
                 if(MessageBox.Show(prompt,"Windows güç ayarı",MessageBoxButtons.YesNo,MessageBoxIcon.Question)!=DialogResult.Yes)return;
                 try{
-                    if(Wake.EnablePluggedInTimers()){CheckPower();Log("Uyandırma izni açıldı. Sessiz uyku testi ile kontrol edin.");return;}
+                    if(Wake.EnablePluggedInTimers(dir)){CheckPower();Log("Uyandırma izni açıldı. Sessiz uyku testi ile kontrol edin.");return;}
                 }catch{}
                 Log("Windows ayarın değişmesine izin vermedi. Güç Seçenekleri’ni kontrol edin.");
             }
@@ -185,8 +185,11 @@ class Mescit : Form {
             }catch{Log("Geçmiş dosyası açılamadı.");}
         });
         history.Top=463;
-        TextAt("İki bip için önce Şimdi ses dene’yi, sonra Sesli test’i kullanın. Amfiyi ayırın.",338,454,308,60,9);
-        events=TextAt("Hazır. Programı kapatmadan simge durumuna küçültebilirsiniz.",24,518,622,82,10);
+        var restore=AddButton("Ayarları geri al",338,150,(s,e)=>RestoreSettings(false));
+        restore.Top=463;
+        var unmute=AddButton("Sesi aç · %20",496,150,(s,e)=>RestoreSettings(true));
+        unmute.Top=463;unmute.BackColor=Color.FromArgb(34,83,110);
+        events=TextAt("Testten sonra ses gelmiyorsa amfiyi ayırın ve Sesi aç · %20 düğmesini seçin.",24,518,622,82,10);
         events.BackColor=Color.White;events.Padding=new Padding(10,0,10,0);
         wav=FileIn("ezan-"+Guid.NewGuid().ToString("N")+".wav");
         File.WriteAllBytes(wav,Resource("ezan.wav"));
@@ -233,20 +236,68 @@ class Mescit : Form {
         if(Native.SetThreadExecutionState(request)==0&&on)throw new Exception("Windows uyanık tutulamadı.");
         holding=on;displayHeld=display;
     }
+    void RestoreSettings(bool quick){
+        // Stop all scheduled and live activity before offering to unmute.
+        Stop("Otomasyon kapalı. Windows sesini açmadan önce amfiyi ayırın.");
+        string result;
+        try{
+            string id;
+            using(var outputNow=new Output())id=outputNow.Id;
+            SoundBackup saved=quick?null:SoundBackup.Read(dir,id);
+            var target=saved??new SoundBackup(id,20,false);
+            string note=(!quick&&saved==null)?"Bu çıkışın eski ayarı kayıtlı değil.\n":"";
+            string state=target.Muted?"sessizde":"açık";
+            string prompt="Otomasyon durdu. Önce amfi/AUX kablosunu çıkarın ve diğer sesli uygulamaları kapatın.\n\n"+note+
+                "Windows ses düzeyi %"+target.Level+" olsun ve çıkış "+(target.Muted?"sessize alınsın mı?":"açılsın mı?");
+            if(MessageBox.Show(this,prompt,quick?"Sesi aç":"Ayarları geri al",MessageBoxButtons.YesNo,
+                MessageBoxIcon.Warning,MessageBoxDefaultButton.Button2)!=DialogResult.Yes)return;
+            using(var current=new Output()){
+                int level=target.Apply(current.Id,current);
+                result="Windows sesi %"+level+" • "+state+". Otomasyon kapalı.";
+                if(target.Muted||level==0)result+=" Ses için Sesi aç · %20’yi seçin.";
+            }
+            if(saved!=null)try{saved.Forget(dir);}catch{result+=" Yedek dosyası silinemedi.";}
+        }catch(Exception e){
+            result="Ses ayarlanamadı. "+e.Message+" Windows Ayarlar → Sistem → Ses bölümünü kontrol edin.";
+        }
+        Log(result);
+        if(quick)return;
+        try{
+            string path;
+            int old=Wake.SavedPolicy(dir,out path);
+            if(old<0||Wake.Policy()!=1)return;
+            string powerPrompt="Mescit’in bu güç planında açtığı prize takılı uyandırma izni de geri alınsın mı?\nÖnceki seçim: "+
+                (old==0?"Devre dışı":"Yalnızca önemli zamanlayıcılar")+".";
+            if(MessageBox.Show(this,powerPrompt,"Güç ayarı",MessageBoxButtons.YesNo,MessageBoxIcon.Question,
+                MessageBoxDefaultButton.Button2)!=DialogResult.Yes)return;
+            bool ok=Wake.RestorePolicy(dir,path,old);
+            CheckPower();Log(result+(ok?" Uyandırma ayarı geri alındı.":" Güç ayarını Windows’tan kontrol edin."));
+        }catch{Log(result+" Güç ayarını Windows’tan kontrol edin.");}
+    }
     void StartSystem(){
         try{
             if(!calendar.days.ContainsKey(CalendarData.Key(CalendarData.Now)))throw new Exception("Bugünün Diyanet takvimi yok.");
-            output=new Output(true);ReadLevel(VolumeSync.Update(output,true,volume.Value));
+            var original=new Output(true);
+            try{new SoundBackup(original.Id,original.Level,original.Muted).Save(dir);}
+            catch{original.Dispose();throw;}
+            output=original;ReadLevel(VolumeSync.Update(output,true,volume.Value));
             active=true;passed=false;Hold(true);ShowLevel();monitor.Start();start.Text="Yayını durdur";start.BackColor=Color.Firebrick;
             Log("Otomasyon açık. Varsayılan çıkış sessize alındı.");Tick();
         }catch(Exception e){Stop("Başlatılamadı. "+e.Message);}
+    }
+    void MuteOtherOutput(Output other){
+        try{
+            if(!other.Muted)new SoundBackup(other.Id,other.Level,false).Save(dir);
+        }finally{other.Mute(true);}
     }
     void RefreshOutput(){
         // An endpoint may survive resume with the same ID but an invalid meter.
         var replacement=new Output(true);
         try{
-            replacement.Mute(true);
-            if(replacement.Id!=output.Id)throw new InvalidOperationException("Ses çıkışı değişti. AUX bağlantısını kontrol edin.");
+            if(replacement.Id!=output.Id){
+                MuteOtherOutput(replacement);
+                throw new InvalidOperationException("Ses çıkışı değişti. AUX bağlantısını kontrol edin.");
+            }
             // Restore the last level only after the original output has returned.
             ReadLevel(VolumeSync.Update(replacement,true,waitingForAudio?(int?)volume.Value:null));
         }catch{replacement.Dispose();throw;}
@@ -276,7 +327,7 @@ class Mescit : Form {
     }
     void Quiet(){
         EndWarmup();
-        if(output!=null)try{output.Mute(true);}catch{try{using(var device=new Output())device.Mute(true);}catch{}}
+        if(output!=null)try{output.Mute(true);}catch{try{using(var device=new Output()){if(device.Id!=output.Id)MuteOtherOutput(device);else device.Mute(true);}}catch{}}
         if(mediaOpen)try{Native.Media("close ezan");}catch{}
         mediaOpen=false;playing=null;testing=false;
         if(testFile!=null){try{File.Delete(testFile);}catch{} testFile=null;}
@@ -474,7 +525,7 @@ class Mescit : Form {
             try{
                 using(var current=new Output()){
                     if(current.Id!=output.Id){
-                        current.Mute(true);
+                        MuteOtherOutput(current);
                         if(playing==null&&!testing&&now<retryAudioUntil){waitingForAudio=true;return;}
                         Stop("Ses çıkışı değişti. AUX bağlantısını kontrol edip yeniden başlatın.");return;
                     }

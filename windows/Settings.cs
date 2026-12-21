@@ -26,6 +26,46 @@ interface IVolume {
     void Mute(bool on);
 }
 
+// Keep a separate backup for each Windows endpoint. A second start while
+// still muted must not replace the original settings with the automation's.
+sealed class SoundBackup {
+    readonly string id;
+    public readonly int Level;
+    public readonly bool Muted;
+    public SoundBackup(string endpoint,int level,bool muted){
+        if(string.IsNullOrEmpty(endpoint)||level<0||level>100)throw new InvalidDataException("Geçersiz ses ayarı.");
+        id=endpoint;Level=level;Muted=muted;
+    }
+    static string FileName(string directory,string endpoint){
+        var key=Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(endpoint)).Replace('/','_').Replace('+','-');
+        return Path.Combine(directory,"ses-once-"+key+".txt");
+    }
+    public static SoundBackup Read(string directory,string endpoint){
+        var path=FileName(directory,endpoint);
+        if(!File.Exists(path))return null;
+        var lines=File.ReadAllLines(path);
+        int level;bool muted;
+        if(lines.Length!=3||lines[0]!=endpoint||!int.TryParse(lines[1],out level)||level<0||level>100||!bool.TryParse(lines[2],out muted))
+            throw new InvalidDataException("Ses yedeği okunamadı. Sesi aç düğmesini kullanın.");
+        return new SoundBackup(endpoint,level,muted);
+    }
+    public void Save(string directory){
+        var path=FileName(directory,id);
+        if(Muted&&Read(directory,id)!=null)return;
+        File.WriteAllLines(path+".tmp",new[]{id,Level.ToString(CultureInfo.InvariantCulture),Muted.ToString()});
+        if(File.Exists(path))File.Replace(path+".tmp",path,null);
+        else File.Move(path+".tmp",path);
+    }
+    public void Forget(string directory){File.Delete(FileName(directory,id));}
+    public int Apply(string current,IVolume device){
+        if(current!=id)throw new InvalidOperationException("Ses çıkışı değişti. Windows çıkışını seçip tekrar deneyin.");
+        int actual=VolumeSync.Update(device,true,Level);
+        if(!Muted&&Math.Abs(actual-Level)>1)throw new InvalidOperationException("Ses düzeyi doğrulanamadı. Çıkış sessizde bırakıldı.");
+        device.Mute(Muted);
+        return actual;
+    }
+}
+
 static class VolumeSync {
     public static int Percent(float scalar){
         if(float.IsNaN(scalar)||scalar<0||scalar>1)throw new InvalidDataException("Windows ses düzeyi geçersiz.");
@@ -63,7 +103,36 @@ static class Wake {
     }
     [DllImport("powrprof.dll")]static extern uint PowerWriteACValueIndex(IntPtr root,IntPtr scheme,ref Guid group,ref Guid setting,uint index);
     [DllImport("powrprof.dll")]static extern uint PowerSetActiveScheme(IntPtr root,IntPtr scheme);
-    public static bool EnablePluggedInTimers(){
+    static string PolicyFile(string directory,IntPtr scheme){
+        Guid id=(Guid)Marshal.PtrToStructure(scheme,typeof(Guid));
+        return Path.Combine(directory,"uyandirma-once-"+id.ToString("D")+".txt");
+    }
+    public static int SavedPolicy(string directory,out string path){
+        path=null;
+        IntPtr scheme=IntPtr.Zero;
+        try{
+            if(PowerGetActiveScheme(IntPtr.Zero,out scheme)!=0||scheme==IntPtr.Zero)return -1;
+            path=PolicyFile(directory,scheme);
+            int value;
+            if(File.Exists(path)&&int.TryParse(File.ReadAllText(path),out value)&&(value==0||value==2))return value;
+            return -1;
+        }finally{if(scheme!=IntPtr.Zero)LocalFree(scheme);}
+    }
+    public static bool RestorePolicy(string directory,string expectedPath,int expectedValue){
+        IntPtr scheme=IntPtr.Zero;
+        try{
+            if(PowerGetActiveScheme(IntPtr.Zero,out scheme)!=0||scheme==IntPtr.Zero)return false;
+            string path=PolicyFile(directory,scheme);
+            uint current;
+            if(path!=expectedPath||!File.Exists(path)||File.ReadAllText(path)!=expectedValue.ToString(CultureInfo.InvariantCulture)
+                ||(expectedValue!=0&&expectedValue!=2))return false;
+            if(PowerReadACValueIndex(IntPtr.Zero,scheme,ref sleepGroup,ref rtcWake,out current)!=0||current!=1)return false;
+            if(PowerWriteACValueIndex(IntPtr.Zero,scheme,ref sleepGroup,ref rtcWake,(uint)expectedValue)!=0)return false;
+            if(PowerSetActiveScheme(IntPtr.Zero,scheme)!=0||Policy()!=expectedValue)return false;
+            File.Delete(path);return true;
+        }finally{if(scheme!=IntPtr.Zero)LocalFree(scheme);}
+    }
+    public static bool EnablePluggedInTimers(string directory){
         IntPtr scheme=IntPtr.Zero;
         try{
             if(PowerGetActiveScheme(IntPtr.Zero,out scheme)!=0||scheme==IntPtr.Zero)return false;
@@ -71,10 +140,13 @@ static class Wake {
             if(PowerReadACValueIndex(IntPtr.Zero,scheme,ref sleepGroup,ref rtcWake,out oldValue)!=0)return false;
             if(oldValue==1)return true;
             if(oldValue!=0&&oldValue!=2)return false;
-            if(PowerWriteACValueIndex(IntPtr.Zero,scheme,ref sleepGroup,ref rtcWake,1)!=0)return false;
+            var path=PolicyFile(directory,scheme);
+            File.WriteAllText(path,oldValue.ToString(CultureInfo.InvariantCulture));
+            if(PowerWriteACValueIndex(IntPtr.Zero,scheme,ref sleepGroup,ref rtcWake,1)!=0){File.Delete(path);return false;}
             if(PowerSetActiveScheme(IntPtr.Zero,scheme)==0&&Policy()==1)return true;
             PowerWriteACValueIndex(IntPtr.Zero,scheme,ref sleepGroup,ref rtcWake,oldValue);
             PowerSetActiveScheme(IntPtr.Zero,scheme);
+            if(Policy()==oldValue)File.Delete(path);
             return false;
         }finally{if(scheme!=IntPtr.Zero)LocalFree(scheme);}
     }
