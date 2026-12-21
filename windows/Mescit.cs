@@ -21,7 +21,11 @@ class Mescit : Form {
     Label clock,summary,info,status,events,volumeText;
     Button start,sleep,trial,settings,audible;
     bool soundRequested,testing;
-    Button immediate;
+    Button immediate,lockButton;
+    bool lockTest,locked,registered,lockKnown,wakeInputOk;
+    string LockState {get{return !lockKnown?"kilit durumu bilinmiyor":locked?"ekran kilitli":"ekran açık";}}
+    PcmClip recording;
+    MediaStream stream;
     DateTime lastPulse, testStart;
     string testFile;
     float maximumPeak;
@@ -32,6 +36,19 @@ class Mescit : Form {
     bool warmOpen;
     bool CanTestNow(){
         return active&&volume.Value>0&&!testing&&!asleep&&playing==null&&toneAt==DateTime.MinValue&&probe==DateTime.MinValue&&next!=null&&next.At>CalendarData.Now.AddSeconds(45);
+    }
+    void TestWhileLocked(){
+        if(!CanTestNow()||next.At<=CalendarData.Now.AddSeconds(75))return;
+        string prompt="Amfiyi ayırın ve kulaklık takın. Windows şimdi ekranı kilitleyecek. Oturumu açmak için PIN veya parolanızı bildiğinizden emin olun.\n\nBilgisayar uyumadan 15 saniye sonra iki bip denenecek. 20 saniye bekleyip kilidi açın. Devam edilsin mi?";
+        if(MessageBox.Show(this,prompt,"Kilit testi",MessageBoxButtons.YesNo,MessageBoxIcon.Question,
+            MessageBoxDefaultButton.Button2)!=DialogResult.Yes)return;
+        if(!CanTestNow()||next.At<=CalendarData.Now.AddSeconds(75))return;
+        if(!registered)registered=Native.WTSRegisterSessionNotification(Handle,0);
+        if(!registered||!Native.LockWorkStation()){
+            Log("Windows kilit testini başlatamadı. Otomasyon uyanık bekliyor.");return;
+        }
+        cycling=false;lockTest=true;toneAt=CalendarData.Now.AddSeconds(15);
+        Log("Kilit testi başladı. Uyku kullanılmıyor. İki bip için 15 saniye bekleyin.");
     }
     void ImmediateTest(){
         if(!CanTestNow())return;
@@ -135,7 +152,7 @@ class Mescit : Form {
     }
     public Mescit(){
         Directory.CreateDirectory(dir);
-        Text="Mescit 2.6  •  Ulan Batur  •  Windows 10 / 11";BackColor=Color.FromArgb(241,247,245);
+        Text="Mescit 2.7  •  Ulan Batur  •  Windows 10 / 11";BackColor=Color.FromArgb(241,247,245);
         Font=new Font("Segoe UI",10);AutoScaleMode=AutoScaleMode.None;
         FormBorderStyle=FormBorderStyle.FixedSingle;MaximizeBox=false;
         ClientSize=new Size(670,616);StartPosition=FormStartPosition.CenterScreen;
@@ -143,7 +160,9 @@ class Mescit : Form {
         clock=TextAt("",325,16,330,34,12,true);clock.TextAlign=ContentAlignment.MiddleRight;
         summary=TextAt("",24,58,622,58,16,true);summary.BackColor=green;summary.ForeColor=Color.White;
         status=TextAt("",24,119,624,44,11,true);
-        TextAt("Pazartesi – Perşembe     Öğle, ikindi ve akşam\nCuma                                 Yalnızca ikindi ve akşam\nCumartesi ve Pazar         Yayın yok",24,167,625,86,11);
+        TextAt("Pazartesi – Perşembe     Öğle, ikindi ve akşam\nCuma                                 Yalnızca ikindi ve akşam\nCumartesi ve Pazar         Yayın yok",24,167,462,86,11);
+        lockButton=AddButton("Kilit testi · 15 sn",496,150,(s,e)=>TestWhileLocked());
+        lockButton.Top=196;lockButton.Enabled=false;
         info=TextAt("",24,251,624,30,10);
         int savedLevel=Preferences.Load(VolumeFile);
         volumeText=TextAt("",24,282,180,32,11,true);
@@ -192,7 +211,10 @@ class Mescit : Form {
         events=TextAt("Testten sonra ses gelmiyorsa amfiyi ayırın ve Sesi aç · %20 düğmesini seçin.",24,518,622,82,10);
         events.BackColor=Color.White;events.Padding=new Padding(10,0,10,0);
         wav=FileIn("ezan-"+Guid.NewGuid().ToString("N")+".wav");
-        File.WriteAllBytes(wav,Resource("ezan.wav"));
+        recording=new PcmClip(Resource("ezan.wav"));
+        File.WriteAllBytes(wav,recording.Bytes);
+        length=recording.Milliseconds;
+        if(length<1000||length>600000)throw new InvalidDataException("Kayıt süresi geçersiz.");
         calendar=CalendarData.Read(Resource("calendar.json"));
         try{
             var saved=CalendarData.Read(File.ReadAllBytes(FileIn("vakitler.json")));
@@ -200,7 +222,8 @@ class Mescit : Form {
         }catch{}
         timer=Native.CreateWaitableTimer(IntPtr.Zero,false,null);
         CheckPower();
-        FormClosing+=(s,e)=>{pulse.Stop();Stop("Kapatıldı.");if(timer!=IntPtr.Zero)Native.CloseHandle(timer);try{File.Delete(wav);}catch{}};
+        Shown+=(s,e)=>{registered=Native.WTSRegisterSessionNotification(Handle,0);};
+        FormClosing+=(s,e)=>{if(registered)Native.WTSUnRegisterSessionNotification(Handle);pulse.Stop();Stop("Kapatıldı.");if(timer!=IntPtr.Zero)Native.CloseHandle(timer);try{File.Delete(wav);}catch{}};
         pulse.Tick+=(s,e)=>Tick();pulse.Start();
     }
     void Log(string text){
@@ -328,39 +351,66 @@ class Mescit : Form {
     void Quiet(){
         EndWarmup();
         if(output!=null)try{output.Mute(true);}catch{try{using(var device=new Output()){if(device.Id!=output.Id)MuteOtherOutput(device);else device.Mute(true);}}catch{}}
+        if(stream!=null){stream.Close();stream=null;}
         if(mediaOpen)try{Native.Media("close ezan");}catch{}
         mediaOpen=false;playing=null;testing=false;
         if(testFile!=null){try{File.Delete(testFile);}catch{} testFile=null;}
     }
     void Stop(string message){
-        monitor.Stop();immediate.Enabled=false;soundCheck=null;active=false;ShowLevel();ShowMeter("Eşitleme kapalı");cycling=false;probe=toneAt=DateTime.MinValue;soundRequested=false;
+        monitor.Stop();lockButton.Enabled=lockTest=immediate.Enabled=false;soundCheck=null;active=false;ShowLevel();ShowMeter("Eşitleme kapalı");cycling=false;probe=toneAt=DateTime.MinValue;soundRequested=false;
         Quiet();if(output!=null){output.Dispose();output=null;}
         Wake.Remove();asleep=false;waitingForAudio=false;retryAudioUntil=DateTime.MinValue;
         if(timer!=IntPtr.Zero)Native.CancelWaitableTimer(timer);armed=false;wakeAt=DateTime.MinValue;Hold(false);
         start.Text="Başlat ve sessize al";start.BackColor=green;
         sleep.Enabled=audible.Enabled=trial.Enabled=false;volume.Enabled=true;Log(message);
     }
-    void Prepare(){
-        if(mediaOpen)return;
-        Native.Media("open \""+wav+"\" type waveaudio alias ezan");mediaOpen=true;
-        Native.Media("set ezan time format milliseconds");
-        length=int.Parse(Native.Media("status ezan length"));
-        if(length<1000||length>600000)throw new InvalidDataException("Kayıt süresi geçersiz.");
+    void PrepareAudio(PcmClip clip){
+        try{
+            stream=new MediaStream(clip,output.Id);
+            stream.WaitReady();
+        }catch(Exception e){
+            if(stream!=null){stream.Close();stream=null;}
+            // A fallback is safe only before the first sample has been played.
+            Log("WASAPI başlatılamadı ("+e.HResult.ToString("X8")+"). Windows WAV oynatıcısı deneniyor.");
+            string path=wav;
+            if(clip!=recording){
+                testFile=FileIn("test-"+Guid.NewGuid().ToString("N")+".wav");
+                File.WriteAllBytes(testFile,clip.Bytes);path=testFile;
+            }
+            Native.Media("open \""+path+"\" type waveaudio alias ezan");
+            mediaOpen=true;
+            Native.Media("set ezan time format milliseconds");
+        }
+        using(var current=new Output()){
+            if(current.Id!=output.Id)throw new InvalidOperationException("Ses çıkışı değişti. AUX bağlantısını kontrol edin.");
+        }
+    }
+    void StartAudio(){
+        maximumPeak=-1;mutedDuringPlayback=false;
+        output.Mute(false);
+        if(stream!=null)stream.Play();
+        else if(testing)Native.Media("play ezan from 0");
+        else Native.Media("play ezan from 0 notify",Handle);
+        Log((stream!=null?"WASAPI medya":"Windows WAV")+" • "+LockState+" • Windows sesi %"+volume.Value);
+    }
+    bool AudioEnded(){
+        if(stream==null)return Native.Media("status ezan mode")=="stopped";
+        if(!stream.Done)return false;
+        if(stream.Failure!=null)throw new InvalidOperationException("Windows ses akışı kesildi ("+stream.Failure.HResult.ToString("X8")+").");
+        return true;
     }
     bool WasPlayed(string id){return File.Exists(FileIn(id+".played"));}
     void Play(Slot s){
-        EndWarmup();Prepare();RefreshOutput();
+        EndWarmup();RefreshOutput();
         if(!s.Due(CalendarData.Now)||WasPlayed(s.Id)){Quiet();return;}
         if(volume.Value==0){
             Quiet();cycling=passed=false;
             using(File.Create(FileIn(s.Id+".played"))){}
             Log("Ses %0 olduğu için bu vakit sessiz geçildi.");return;
         }
-        if(!s.Due(CalendarData.Now)){Quiet();return;}
-        maximumPeak=-1;mutedDuringPlayback=false;
-        playing=s;
-        output.Mute(false);
-        Native.Media("play ezan from 0 notify",Handle);
+        PrepareAudio(recording);
+        if(!s.Due(CalendarData.Now)){Quiet();Log("Vakit geçti. Geç yayın yapılmadı.");return;}
+        playing=s;StartAudio();
         using(File.Create(FileIn(s.Id+".played"))){}
         Log(CalendarData.Names[s.Index]+" ezanı başladı. Windows sesi %"+volume.Value);
     }
@@ -407,27 +457,26 @@ class Mescit : Form {
         toneAt=DateTime.MinValue;
         EndWarmup();RefreshOutput();
         if(volume.Value==0){
-            soundCheck=null;passed=false;volume.Enabled=true;Hold(true);
+            soundCheck=null;lockTest=false;passed=false;volume.Enabled=true;Hold(true);
             Log("Ses %0. Test için sesi yükseltin.");return;
         }
-        testFile=FileIn("test-"+Guid.NewGuid().ToString("N")+".wav");
-        File.WriteAllBytes(testFile,Wake.Tone());
-        Native.Media("open \""+testFile+"\" type waveaudio alias ezan");
-        mediaOpen=true;
-        Native.Media("set ezan time format milliseconds");
-        maximumPeak=-1;mutedDuringPlayback=false;
-        testing=true;
-        testStart=CalendarData.Now;
-        Log("Ses testi başladı. Windows sesi %"+volume.Value+(soundCheck==null?"":" • Deneme "+soundCheck.Attempt));
-        output.Mute(false);
-        Native.Media("play ezan from 0");
+        PrepareAudio(new PcmClip(Wake.Tone()));
+        testing=true;testStart=CalendarData.Now;
+        Log((lockTest?"Kilit testi":"Ses testi")+" • İki bip"+(soundCheck==null?"":" • Deneme "+soundCheck.Attempt));
+        StartAudio();
     }
     void FinishTest(){
         Quiet();
         Log("Test bitti. "+Wake.SignalResult(maximumPeak)+" Tepe "+maximumPeak.ToString("0.000000",CultureInfo.InvariantCulture)+
             (mutedDuringPlayback?" • Test sırasında ses kapandı.":"")+" Çıkış sessizde.");
-        if(soundCheck!=null){
-            bool unchanged=SameInput();
+        if(lockTest){
+            lockTest=false;
+            bool measured=locked&&!mutedDuringPlayback&&Wake.Signal(maximumPeak);
+            Log(measured?"Kilitliyken sinyal ölçüldü. İki bipi duyduysanız Win + L ile kilitli bırakabilirsiniz.":
+                "Kilitliyken ses doğrulanamadı. Geçmişi açın.");
+            if(!measured)passed=false;
+        }else if(soundCheck!=null){
+            bool unchanged=wakeInputOk&&SameInput();
             if(!mutedDuringPlayback&&soundCheck.Retry(CalendarData.Now,unchanged,maximumPeak)){
                 toneAt=soundCheck.Due;
                 Log("Sinyal yok. 15 saniye sonra iki bip bir kez daha denenecek.");
@@ -470,7 +519,8 @@ class Mescit : Form {
         bool ok=Wake.OnTime(now,suspendedFor)&&SameInput();
         if(probe!=DateTime.MinValue){
             passed=false;
-            if(soundRequested&&ok){
+            wakeInputOk=ok;
+            if(soundRequested&&Wake.CanTrySound(now,suspendedFor,ok,locked)){
                 Hold(true,true);
                 soundCheck=new SoundCheck(now);toneAt=soundCheck.Due;volume.Enabled=false;
                 Log("Uyandı. 15 saniye sonra iki bip denenecek. Klavye ve fareye dokunmayın.");
@@ -487,11 +537,26 @@ class Mescit : Form {
     }
     protected override void WndProc(ref Message m){
         base.WndProc(ref m);
+        if(m.Msg==0x2B1&&(m.WParam.ToInt32()==7||m.WParam.ToInt32()==8)){
+            lockKnown=true;locked=m.WParam.ToInt32()==7;
+            if(active){
+                if(locked)Log("Windows ekranı kilitlendi. Otomasyon açık.");
+                else{
+                    string lastEvent=events.Text;
+                    Log("Windows kilidi açıldı.");
+                    events.Text=lastEvent;
+                }
+                if(!locked&&lockTest&&playing==null){
+                    lockTest=false;toneAt=DateTime.MinValue;Quiet();
+                    Log("Kilit erken açıldı. Kilit testi iptal edildi.");
+                }
+            }
+        }
         if(!active)return;
         try{
-            if(m.Msg==0x3B9&&playing!=null){if(m.WParam.ToInt32()==1)Finish();else Stop("Windows ses yayını kesildi. Ses aygıtını kontrol edin.");}
+            if(m.Msg==0x3B9&&playing!=null&&stream==null){if(m.WParam.ToInt32()==1)Finish();else Stop("Windows ses yayını kesildi. Ses aygıtını kontrol edin.");}
             if(m.Msg==0x218 && m.WParam.ToInt32()==4){
-                toneAt=DateTime.MinValue;soundCheck=null;Quiet();volume.Enabled=true;
+                lockTest=false;toneAt=DateTime.MinValue;soundCheck=null;Quiet();volume.Enabled=true;
             }
             if(m.Msg==0x218 && (m.WParam.ToInt32()==18||(m.WParam.ToInt32()==7&&asleep)))Resume();
         }catch(Exception e){Stop(e.Message);}
@@ -505,6 +570,9 @@ class Mescit : Form {
             if(DateTime.UtcNow>=checkAt&&playing==null)Sync();
             clock.Text=now.ToString("dd MMMM dddd  HH:mm:ss",turkish);
             info.Text="Diyanet   •   "+calendar.End.ToString("dd.MM.yyyy")+" tarihine kadar   •   "+(updating?"Güncelleniyor":lastCheck==DateTime.MinValue?"Kayıtlı takvim":"Son kontrol "+lastCheck.ToString("dd.MM HH:mm"));
+            if(active&&playing==null&&next!=null&&now>=next.At.AddSeconds(10)&&!WasPlayed(next.Id)){
+                Log(CalendarData.Names[next.Index]+" vakti geçti. Zamanında başlatılamadı • "+LockState);
+            }
             next=calendar.Next(now,WasPlayed);
             Slot show=playing??next;
             summary.Text=show==null?"   Yeni Diyanet takvimi gerekli":"   "+(playing!=null?"Yayında":"Sıradaki")+"   •   "+show.At.ToString("dd MMM ddd",turkish)+"   "+CalendarData.Names[show.Index]+"   "+show.At.ToString("HH:mm");
@@ -513,6 +581,7 @@ class Mescit : Form {
             if(!active)return;
             if(volume.Value==0)status.Text="Ses %0   •   Ezan duyulmaz. Ses düzeyini yükseltin.";
             immediate.Enabled=CanTestNow();
+            lockButton.Enabled=immediate.Enabled&&next.At>now.AddSeconds(75);
             TimeSpan gap=now-lastPulse;lastPulse=now;
             if(asleep&&Wake.ShouldResume(now,suspendedFor,armed&&timer!=IntPtr.Zero&&Native.WaitForSingleObject(timer,0)==0,gap)){
                 Log("Uyandırma saati geldi. Windows ses çıkışı kontrol ediliyor.");
@@ -540,16 +609,21 @@ class Mescit : Form {
             }
             if(testing){
                 sleep.Enabled=audible.Enabled=trial.Enabled=false;
-                if((now-testStart).TotalSeconds>4||Native.Media("status ezan mode")=="stopped")FinishTest();
+                if((now-testStart).TotalSeconds>4||AudioEnded())FinishTest();
                 return;
             }
             if(toneAt!=DateTime.MinValue){
                 sleep.Enabled=audible.Enabled=trial.Enabled=false;
-                if((soundCheck!=null&&(now>soundCheck.Deadline||!SameInput()))||now>toneAt.AddSeconds(30)||next==null||next.At<=now.AddSeconds(45)){
+                if(lockTest&&now>=toneAt&&(!locked||now>toneAt.AddSeconds(3))){
+                    lockTest=false;toneAt=DateTime.MinValue;EndWarmup();
+                    Log("Kilit zamanında doğrulanamadı. Ses çalınmadı.");return;
+                }
+                if((soundCheck!=null&&(now>soundCheck.Deadline||(!locked&&!SameInput())))||now>toneAt.AddSeconds(30)||next==null||next.At<=now.AddSeconds(45)){
+                    lockTest=false;
                     toneAt=DateTime.MinValue;soundCheck=null;passed=false;EndWarmup();Hold(true);volume.Enabled=true;
                     Log("Ses testi kullanıcı etkinliği veya gecikme nedeniyle iptal edildi.");
                 }else{
-                    if(soundCheck!=null)Warmup(toneAt,now);
+                    if(soundCheck!=null||lockTest)Warmup(toneAt,now);
                     if(now>=toneAt){
                         PlayTest();
                     }
@@ -559,7 +633,7 @@ class Mescit : Form {
             if(cycling&&(!SameInput()||!Native.AC)){cycling=false;Log("Kullanıcı etkinliği veya pil kullanımı nedeniyle uyanık bekleme açık.");}
             if(playing!=null){
                 sleep.Enabled=audible.Enabled=trial.Enabled=false;
-                if(!CalendarData.Allowed(now,playing.Index)||now<playing.At||now>playing.At.AddMilliseconds(length+11000)||Native.Media("status ezan mode")=="stopped")Finish();
+                if(!CalendarData.Allowed(now,playing.Index)||now<playing.At||now>playing.At.AddMilliseconds(length+11000)||AudioEnded())Finish();
                 return;
             }
             if(next==null){Stop("Takvimde yeni yayın yok. Takvimi yenileyin.");return;}
@@ -569,7 +643,6 @@ class Mescit : Form {
                 else return;
             }
             if(cycling)SetWake(next.Wake);
-            bool near=now>=next.Wake;
             bool preparing=next.At<=now.AddSeconds(15);
             Hold(true,preparing);
             if(preparing)Warmup(next.At,now);
@@ -578,8 +651,6 @@ class Mescit : Form {
             sleep.Enabled=ready&&passed&&volume.Value>0;
             trial.Enabled=ready&&next.Wake>now.AddMinutes(2);
             audible.Enabled=trial.Enabled&&volume.Value>0;
-            if(near&&next.At<=now.AddSeconds(12))Prepare();
-            if(!preparing&&mediaOpen)Quiet();
             if(next.Due(now)){Play(next);return;}
             if(cycling&&sleep.Enabled&&!updating&&SameInput()){
                 Log("Sıradaki yayın için uykuya geçiliyor.");Suspend();

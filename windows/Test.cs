@@ -101,7 +101,31 @@ class Test {
         Expect(silence.Length==96044&&BitConverter.ToInt32(silence,40)==96000);
         for(int i=44;i<silence.Length;i++)Expect(silence[i]==0);
         Console.WriteLine("PASS: silent warmup, no signal, one retry only, mute and user input.");
+        Expect(Wake.CanTrySound(resumed,target,false,true));
+        Expect(!Wake.CanTrySound(resumed,target,false,false));
+        Expect(!Wake.CanTrySound(target.AddMinutes(1),target,true,true));
+        Expect(Wake.CanTrySound(resumed,target,true,false));
         var tone=Wake.Tone();
+        var clip=new PcmClip(tone);
+        Expect(clip.Frames==48000&&clip.Milliseconds==2000&&clip.Offset==44);
+        int written=0,queued=0;
+        for(int i=0;i<500&&written<clip.Frames;i++){
+            queued=Math.Max(0,queued-240);
+            int countFrames=clip.ToWrite(written,1073,queued);
+            Expect(countFrames>=0&&queued+countFrames<=1073);
+            written+=countFrames;queued+=countFrames;
+        }
+        Expect(written==48000&&clip.ToWrite(written,1073,0)==0);
+        byte[] metadata=new byte[tone.Length+10];
+        Array.Copy(tone,metadata,36);
+        Array.Copy(System.Text.Encoding.ASCII.GetBytes("JUNK"),0,metadata,36,4);
+        metadata[40]=1;
+        Array.Copy(tone,36,metadata,46,tone.Length-36);
+        Expect(new PcmClip(metadata).Offset==54);
+        bool rejected=false;
+        try{new PcmClip(new byte[44]);}catch(InvalidDataException){rejected=true;}
+        Expect(rejected);
+        Console.WriteLine("PASS: locked wake, PCM parsing and bounded audio buffer.");
         Expect(tone.Length==96044&&BitConverter.ToInt32(tone,24)==24000);
         for(int i=0;i<24000;i++)Expect(BitConverter.ToInt16(tone,44+2*i)==BitConverter.ToInt16(tone,48044+2*i));
         Expect(Math.Abs(BitConverter.ToInt16(tone,44+2*10000))>1000);

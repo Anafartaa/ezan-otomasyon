@@ -1,11 +1,11 @@
-# Mescit 2.6 • Ulan Batur • Windows 10 ve 11
+# Mescit 2.7 • Ulan Batur • Windows 10 ve 11
 
 Bu program yalnızca Ulan Batur için çalışır. Pazartesi–perşembe öğle, ikindi, akşam, cuma yalnızca ikindi ve akşam okunur. Cuma öğlesi, cumartesi, pazar, sabah ve yatsı için yayın yapılmaz. Güneşte de ses verilmez. Takvimin son günü ana ekranda gösterilir.
 
 ## Testten sonra bilgisayarın sesi gelmiyorsa
 
 1. Amfi/AUX kablosunu ayırın. Diğer sesli uygulamaları ve açık olan eski Mescit sürümünü kapatın. Windows’ta Ayarlar → Sistem → Ses altında laptopun hoparlörlerini seçin.
-2. Mescit 2.6’yı açın. Otomasyonu başlatmadan **Sesi aç · %20** düğmesine basıp onaylayın. Bu düğme yayını, ses eşitlemeyi ve bekleyen uyku testini durdurur. Seçili Windows çıkışını %20’ye ayarlayıp sessizden çıkarır. Mescit’te kayıtlı ezan düzeyini değiştirmez.
+2. Mescit 2.7’yı açın. Otomasyonu başlatmadan **Sesi aç · %20** düğmesine basıp onaylayın. Bu düğme yayını, ses eşitlemeyi ve bekleyen uyku testini durdurur. Seçili Windows çıkışını %20’ye ayarlayıp sessizden çıkarır. Mescit’te kayıtlı ezan düzeyini değiştirmez.
 3. Windows’un kendi ses testini deneyin. Ses gelmezse Windows ses karıştırıcısını ve seçili çıkışı kontrol edin. Program amfiyi, sürücüleri ve diğer uygulamaların kendi ses ayarlarını değiştirmez.
 
 **Ayarları geri al** seçili çıkışın otomasyon öncesindeki düzeyini ve sessiz durumunu geri yükler. Önce amfiyi ayırın ve ekrandaki düzeyi kontrol edin. Başlangıçta ses kapalıysa geri yüklenince yine kapalı olur. Bu durumda **Sesi aç · %20** düğmesini kullanabilirsiniz. Eski sürümlerde yedek olmadığı için onayınızla %20 önerilir. İki düğme de önce otomasyonu durdurur. Onayı iptal ederseniz otomasyon kapalı kalır.
@@ -35,6 +35,15 @@ Başlat ve sessize al seçildikten sonra önce “Şimdi ses dene” ile kulakl�
 Ses gelmezse “Geçmişi aç” düğmesine basın. Windows çıkış ölçeri yalnızca bilgisayarın ses çıkışındaki sinyali ölçer. Amfi veya kulaklığa ses ulaştığını doğrulayamaz. Windows’ta yanlış çıkış seçiliyse ya da Mescit uygulaması ses karıştırıcısında sessizdeyse ses gelmeyebilir. Çıkışı değiştirmeden önce otomasyonu durdurun, kulaklık çıkışını seçin, ardından yeniden başlatın.
 
 Uyanıkken ses alıyorsanız aşağıdaki sesli uyku testini yapın. Uykudan sonra ses alamazsanız “Uykuya geç” seçeneğini kullanmayın. Bilgisayarı fişte ve kapağı açık tutarak yalnızca ekranın kapanmasına izin verin.
+
+## Ekran kilitliyken kullanım
+
+Windows’a giriş yapın, Mescit’i açın ve “Başlat ve sessize al” düğmesine basın. Otomasyon açıkken Windows + L ile ekranı kilitleyebilirsiniz. Bilgisayarı fişte ve kapağı açık bırakın. Kilidi açık tutmak veya ezan vaktinde Enter’a basmak gerekmez. Yeniden başlatma ve oturumu kapatma uygulamayı sonlandırır. Açılış sonrası ilk giriş ekranında program çalışmaz.
+
+1. Amfiyi ayırın. Kulaklıkla “Şimdi ses dene” seçeneğini deneyin. İki bipi duyacağınız düşük bir ses seviyesi seçin.
+2. Windows PIN’inizi veya parolanızı bildiğinizden emin olup “Kilit testi · 15 sn” düğmesine basın. Onay verirseniz Windows ekranı kilitler. Bilgisayar uyumaz. 15 saniye sonra kilit doğrulanırsa iki kısa bip denenir. 20 saniye boyunca kilidi açmayın. Bu testte ezan çalmaz.
+3. Kilidi açıp “Geçmişi aç” bölümüne bakın. Kayıt, ekran kilidini, oynatıcıyı ve Windows’ta ölçülen sinyali gösterir. Ses doğrudan seçili Windows çıkışına WASAPI ile gönderilir. Aygıt hazırlığı başarısız olursa oynatma başlamadan önce Windows WAV oynatıcısı denenir.
+4. Kilit testi geçip uyku testi başarısız olursa “Uykuya geç” düğmesini kullanmayın. Otomasyonu açık bırakıp yalnızca Windows + L ile kilitleyin. Kilit testi tek başına otomatik uykuyu etkinleştirmez. Otomatik uyku için ayrıca aşağıdaki sesli uyku testini yapın.
 
 ## İsteğe bağlı uyku testi
 

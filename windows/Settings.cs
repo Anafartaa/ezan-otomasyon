@@ -185,6 +185,11 @@ static class Wake {
         if(peak<0)return "Windows çıkış ölçeri okunamadı.";
         return Signal(peak)?"Windows çıkışında ses sinyali görüldü.":"Ses sinyali görülmedi. Windows ses karıştırıcısını ve çıkışı kontrol edin.";
     }
+    public static bool CanTrySound(DateTime actual,DateTime target,bool idle,bool locked){
+        // Lock transitions can change last-input timestamps. Testing sound while
+        // locked is allowed, but does not qualify a manual wake for auto-sleep.
+        return OnTime(actual,target)&&(idle||locked);
+    }
     public static bool OnTime(DateTime actual, DateTime expected){
         double seconds=(actual-expected).TotalSeconds;
         return seconds>=-4&&seconds<=45;
@@ -243,5 +248,40 @@ class SoundCheck {
     }
     public bool Passed(bool inputUnchanged,float peak,bool muted){
         return inputUnchanged&&!muted&&Wake.Signal(peak);
+    }
+}
+
+// Both the embedded recording and the two test tones are 24 kHz PCM16 mono.
+// Skip optional RIFF chunks (in particular FFmpeg's LIST metadata).
+sealed class PcmClip {
+    public readonly byte[] Bytes;
+    public readonly int Offset,Frames;
+    public int Milliseconds {get{return Frames/24;}}
+    public PcmClip(byte[] data){
+        Bytes=data;
+        if(data.Length<44||BitConverter.ToUInt32(data,0)!=0x46464952||BitConverter.ToUInt32(data,8)!=0x45564157)
+            throw new InvalidDataException("WAV başlığı geçersiz.");
+        bool format=false;
+        for(int i=12;i<=data.Length-8;){
+            uint chunk=BitConverter.ToUInt32(data,i);
+            int size=BitConverter.ToInt32(data,i+4);
+            i+=8;
+            if(size<0||size>data.Length-i)break;
+            if(chunk==0x20746d66&&size>=16){
+                format=BitConverter.ToInt16(data,i)==1&&BitConverter.ToInt16(data,i+2)==1
+                    &&BitConverter.ToInt32(data,i+4)==24000&&BitConverter.ToInt16(data,i+12)==2
+                    &&BitConverter.ToInt16(data,i+14)==16;
+            }
+            if(chunk==0x61746164&&format&&size>0&&size%2==0){
+                Offset=i;Frames=size/2;return;
+            }
+            i+=size+(size&1);
+        }
+        throw new InvalidDataException("24 kHz PCM ses verisi okunamadı.");
+    }
+    public int ToWrite(int written,int capacity,int queued){
+        if(written<0||written>Frames||queued<0||queued>capacity||capacity<=0)
+            throw new InvalidDataException("Ses tamponu geçersiz.");
+        return Math.Min(Frames-written,capacity-queued);
     }
 }

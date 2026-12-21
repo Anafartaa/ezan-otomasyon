@@ -1,6 +1,6 @@
 # Mescit • Ulan Batur
 
-[Siteyi aç](https://anafartaa.github.io/ezan-otomasyon/) · [Windows 10 ve 11 için Mescit 2.6 paketini indir](https://anafartaa.github.io/ezan-otomasyon/Mescit-Windows.zip?v=2.6) · [Kullanım kılavuzu](KULLANIM.md)
+[Siteyi aç](https://anafartaa.github.io/ezan-otomasyon/) · [Windows 10 ve 11 için Mescit 2.7 paketini indir](https://anafartaa.github.io/ezan-otomasyon/Mescit-Windows.zip?v=2.7) · [Kullanım kılavuzu](KULLANIM.md)
 
 | Gün | Otomatik yayın |
 |---|---|
@@ -12,9 +12,13 @@ Ulan Batur için [Diyanet'in yıllık ve aylık tabloları](https://namazvakitle
 
 Windows sürümü, varsayılan ses çıkışını etkin olduğu sürece yayın dışında sessize alır. Otomasyon açıkken Windows sesiyle programın ses çubuğu çift yönlü eşitlenir. Son seviye kaydedilir. Test ve ezan sırasında çıkış sinyalini canlı izleyebilirsiniz. Otomasyon çalışırken bilgisayar uyanık bekler. İsteğe bağlı uyku desteği bilgisayarın donanımı ve güç planına bağlıdır. Web sürümünde bilgisayar uyanık kalmalıdır. İki sürümün yayınını birlikte açmayın.
 
+## Kilit ekranı
+
+Oturum açıkken “Kilit testi · 15 sn” seçeneği Windows’u kilitler ve bilgisayarı uyutmadan iki bip dener. Testten önce amfiyi ayırıp kulaklık takın. Kilidi açmadan 20 saniye bekleyin. Kilitli kullanımda program açık kalmalıdır. Bilgisayar yeniden başlarsa önce oturum açın.
+
 ## Test laptopunun sesini geri açma
 
-Amfiyi ayırıp eski sürümü kapatın. Mescit 2.6 içinde otomasyonu başlatmadan **Sesi aç · %20** düğmesini kullanın. **Ayarları geri al** ise bu sürümle kaydedilmiş önceki Windows ses ayarını geri yükler.
+Amfiyi ayırıp eski sürümü kapatın. Mescit 2.7 içinde otomasyonu başlatmadan **Sesi aç · %20** düğmesini kullanın. **Ayarları geri al** ise bu sürümle kaydedilmiş önceki Windows ses ayarını geri yükler.
 
 ## Derleme
 
