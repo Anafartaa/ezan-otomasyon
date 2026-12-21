@@ -61,6 +61,7 @@ class Output : IDisposable {
             Marshal.ReleaseComObject(enumerator);
         }
     }
+    public bool Muted {get{bool muted;volume.GetMute(out muted);return muted;}}
     public void Mute(bool on){
         bool muted;volume.GetMute(out muted);
         if(muted!=on)volume.SetMute(on,IntPtr.Zero);

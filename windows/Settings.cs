@@ -72,6 +72,12 @@ static class Wake {
             writer.Flush();return stream.ToArray();
         }
     }
+    public static byte[] Silence(){
+        byte[] data=Tone();
+        Array.Clear(data,44,data.Length-44);
+        return data;
+    }
+    public static bool Signal(float peak){return peak>0.00001f;}
     public static DateTime TestTarget(DateTime now){return now.AddSeconds(60);}
     public static string Stamp(DateTime ulaan){
         return ulaan.AddHours(-8).ToString("yyyy-MM-dd'T'HH:mm:ss'Z'",CultureInfo.InvariantCulture);
@@ -81,7 +87,7 @@ static class Wake {
     }
     public static string SignalResult(float peak){
         if(peak<0)return "Windows çıkış ölçeri okunamadı.";
-        return peak>0.00001f?"Windows çıkışında ses sinyali görüldü.":"Ses sinyali görülmedi. Windows ses karıştırıcısını ve çıkışı kontrol edin.";
+        return Signal(peak)?"Windows çıkışında ses sinyali görüldü.":"Ses sinyali görülmedi. Windows ses karıştırıcısını ve çıkışı kontrol edin.";
     }
     public static bool OnTime(DateTime actual, DateTime expected){
         double seconds=(actual-expected).TotalSeconds;
@@ -123,5 +129,23 @@ static class Wake {
         dynamic folder=svc.GetFolder(@"\");
         folder.RegisterTaskDefinition(id,def,2,null,null,3,null);
         name=id;
+    }
+}
+
+// Keep a wake test separate from ordinary playback. Only a failed test can be repeated.
+class SoundCheck {
+    public int Attempt {get; private set;}
+    public DateTime Due {get; private set;}
+    public DateTime Deadline {get; private set;}
+    public SoundCheck(DateTime resumed){
+        Deadline=resumed.AddSeconds(40);
+        Attempt=1;Due=resumed.AddSeconds(15);
+    }
+    public bool Retry(DateTime now,bool inputUnchanged,float peak){
+        if(!inputUnchanged||Attempt!=1||peak!=0||now.AddSeconds(15)>Deadline)return false;
+        Attempt++;Due=now.AddSeconds(15);return true;
+    }
+    public bool Passed(bool inputUnchanged,float peak,bool muted){
+        return inputUnchanged&&!muted&&Wake.Signal(peak);
     }
 }

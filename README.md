@@ -1,6 +1,6 @@
 # Mescit • Ulan Batur
 
-[Siteyi aç](https://anafartaa.github.io/ezan-otomasyon/) · [Windows 10 ve 11 için Mescit 2.3 paketini indir](https://anafartaa.github.io/ezan-otomasyon/Mescit-Windows.zip?v=2.3) · [Kullanım kılavuzu](KULLANIM.md)
+[Siteyi aç](https://anafartaa.github.io/ezan-otomasyon/) · [Windows 10 ve 11 için Mescit 2.4 paketini indir](https://anafartaa.github.io/ezan-otomasyon/Mescit-Windows.zip?v=2.4) · [Kullanım kılavuzu](KULLANIM.md)
 
 | Gün | Otomatik yayın |
 |---|---|

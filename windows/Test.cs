@@ -21,6 +21,26 @@ class Test {
         Expect(!Wake.ShouldResume(test.AddSeconds(-15),test,false,TimeSpan.FromSeconds(45)));
         Expect(!Wake.ShouldResume(test,test,false,TimeSpan.FromMilliseconds(250)));
         Expect(Wake.SignalResult(0)!=Wake.SignalResult(0.05f)&&Wake.SignalResult(-1)!=Wake.SignalResult(0));
+        // Replay the reported case: on time, but no audio after waking.
+        var target=new DateTime(2026,12,22,0,36,43);
+        var resumed=target.AddSeconds(5);
+        Expect(Wake.OnTime(resumed,target));
+        var check=new SoundCheck(resumed);
+        Expect(check.Due==resumed.AddSeconds(15)&&check.Attempt==1);
+        Expect(!check.Passed(true,0,false)&&!check.Passed(true,-1,false));
+        var end=check.Due.AddSeconds(2);
+        Expect(check.Retry(end,true,0));
+        Expect(check.Due==end.AddSeconds(15)&&check.Attempt==2);
+        Expect(!check.Retry(check.Due.AddSeconds(2),true,0));
+        Expect(!check.Passed(true,0,false)&&check.Passed(true,0.08f,false));
+        Expect(!check.Passed(false,0.08f,false)&&!check.Passed(true,0.08f,true));
+        check=new SoundCheck(resumed);
+        Expect(!check.Retry(end,true,0.08f)&&!check.Retry(end,false,0));
+        Expect(!check.Retry(end,true,-1)&&!check.Retry(resumed.AddSeconds(30),true,0));
+        var silence=Wake.Silence();
+        Expect(silence.Length==96044&&BitConverter.ToInt32(silence,40)==96000);
+        for(int i=44;i<silence.Length;i++)Expect(silence[i]==0);
+        Console.WriteLine("PASS: silent warmup, no signal, one retry only, mute and user input.");
         var tone=Wake.Tone();
         Expect(tone.Length==96044&&BitConverter.ToInt32(tone,24)==24000);
         for(int i=0;i<24000;i++)Expect(BitConverter.ToInt16(tone,44+2*i)==BitConverter.ToInt16(tone,48044+2*i));
