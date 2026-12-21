@@ -20,7 +20,7 @@ jobs:
         shell: powershell
         run: |
           $csc = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
-          & $csc /nologo /codepage:65001 /out:Test.exe /r:System.Runtime.Serialization.dll /r:System.Windows.Forms.dll /r:Microsoft.CSharp.dll windows/Calendar.cs windows/Settings.cs windows/Test.cs
+          & $csc /nologo /codepage:65001 /out:Test.exe /r:System.Runtime.Serialization.dll /r:System.Windows.Forms.dll /r:Microsoft.CSharp.dll .\windows\Calendar.cs .\windows\Settings.cs .\windows\Test.cs
           if ($LASTEXITCODE -ne 0) { exit 1 }
           .\Test.exe
           if ($LASTEXITCODE -ne 0) { exit 1 }

@@ -19,7 +19,7 @@ Windows kodu .NET Framework 4.8 için C# ile yazıldı. Depodaki MP3, WAV biçim
 ```powershell
 ffmpeg -v error -i ezan.mp3 -ac 1 -ar 24000 -codec:a pcm_s16le -map_metadata -1 -y ezan.wav
 $csc = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
-& $csc /target:winexe /optimize+ /out:Mescit.exe /r:System.Windows.Forms.dll /r:Microsoft.CSharp.dll /r:System.Drawing.dll /r:System.Runtime.Serialization.dll /resource:ezan.wav,ezan.wav /resource:ulan-batur.json,calendar.json windows/Calendar.cs windows/Devices.cs windows/Settings.cs windows/Mescit.cs
-& $csc /out:Test.exe /r:System.Runtime.Serialization.dll /r:System.Windows.Forms.dll /r:Microsoft.CSharp.dll windows/Calendar.cs windows/Settings.cs windows/Test.cs
+& $csc /codepage:65001 /target:winexe /optimize+ /out:Mescit.exe /r:System.Windows.Forms.dll /r:Microsoft.CSharp.dll /r:System.Drawing.dll /r:System.Runtime.Serialization.dll /resource:ezan.wav,ezan.wav /resource:ulan-batur.json,calendar.json .\windows\Calendar.cs .\windows\Devices.cs .\windows\Settings.cs .\windows\Mescit.cs
+& $csc /out:Test.exe /r:System.Runtime.Serialization.dll /r:System.Windows.Forms.dll /r:Microsoft.CSharp.dll .\windows\Calendar.cs .\windows\Settings.cs .\windows\Test.cs
 .\Test.exe
 ```
