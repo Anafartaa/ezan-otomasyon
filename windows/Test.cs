@@ -16,6 +16,10 @@ class Test {
             Expect(Preferences.Load(file)==20);
         }finally{if(File.Exists(file))File.Delete(file);}
         var test=new DateTime(2027,1,1,0,1,0);
+        var tone=Wake.Tone();
+        Expect(tone.Length==96044&&BitConverter.ToInt32(tone,24)==24000);
+        for(int i=0;i<24000;i++)Expect(BitConverter.ToInt16(tone,44+2*i)==BitConverter.ToInt16(tone,48044+2*i));
+        Expect(Math.Abs(BitConverter.ToInt16(tone,44+2*10000))>1000);
         Expect((Wake.TestTarget(test)-test).TotalSeconds==60);
         Expect(Wake.Stamp(test)=="2026-12-31T16:01:00Z");
         Expect(Wake.OnTime(test.AddSeconds(4),test));

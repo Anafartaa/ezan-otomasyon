@@ -19,7 +19,9 @@ class Mescit : Form {
     static readonly Color green=Color.FromArgb(8,107,92),ink=Color.FromArgb(22,54,52);
     readonly System.Windows.Forms.Timer pulse=new System.Windows.Forms.Timer{Interval=250};
     Label clock,summary,info,status,events,volumeText;
-    Button start,sleep,trial,settings;
+    Button start,sleep,trial,settings,audible;
+    bool soundRequested;
+    DateTime toneAt=DateTime.MinValue;
     TrackBar volume;
     IntPtr timer;
     CalendarData calendar;
@@ -62,7 +64,7 @@ class Mescit : Form {
     }
     public Mescit(){
         Directory.CreateDirectory(dir);
-        Text="Mescit 2.1  •  Ulan Batur  •  Windows 10 / 11";BackColor=Color.FromArgb(241,247,245);
+        Text="Mescit 2.2  •  Ulan Batur  •  Windows 10 / 11";BackColor=Color.FromArgb(241,247,245);
         Font=new Font("Segoe UI",10);AutoScaleMode=AutoScaleMode.None;
         FormBorderStyle=FormBorderStyle.FixedSingle;MaximizeBox=false;
         ClientSize=new Size(670,616);StartPosition=FormStartPosition.CenterScreen;
@@ -76,10 +78,11 @@ class Mescit : Form {
         volumeText=TextAt("Ezan sesi   %"+savedLevel,24,296,180,37,11,true);
         volume=new TrackBar{Minimum=1,Maximum=100,Value=savedLevel,TickStyle=TickStyle.None};
         volume.SetBounds(208,300,430,39);volume.ValueChanged+=(s,e)=>SetVolume();Controls.Add(volume);
-        start=AddButton("Başlat ve sessize al",24,212,(s,e)=>{if(active)Stop("Durduruldu. Çıkış sessizde.");else StartSystem();});
-        sleep=AddButton("Uykuya geç",246,180,(s,e)=>EnterSleep(false));
-        trial=AddButton("Sessiz test · 1 dk",436,210,(s,e)=>EnterSleep(true));
-        sleep.Enabled=trial.Enabled=false;
+        start=AddButton("Başlat ve sessize al",24,178,(s,e)=>{if(active)Stop("Durduruldu. Çıkış sessizde.");else StartSystem();});
+        sleep=AddButton("Uykuya geç",210,120,(s,e)=>EnterSleep(false));
+        trial=AddButton("Sessiz test · 1 dk",338,150,(s,e)=>EnterSleep(true));
+        audible=AddButton("Sesli test · 1 dk",496,150,(s,e)=>EnterSleep(true,true));
+        sleep.Enabled=audible.Enabled=trial.Enabled=false;
         power=TextAt("",24,404,462,47,10,true);
         settings=AddButton("Güç ayarları",495,151,(s,e)=>{
             CheckPower();
@@ -95,7 +98,7 @@ class Mescit : Form {
             catch{Log("Denetim Masası üzerinden Güç Seçenekleri’ni açın.");}
         });
         settings.Top=405;
-        TextAt("Başlatınca bilgisayar uyanık kalır, ekran kapanabilir. Uyku için önce sessiz testi yapın.\nEzan sesi otomatik kaydedilir. Windows oturumu ve program açık kalmalı.",24,454,626,60,10);
+        TextAt("Başlatınca bilgisayar uyanık kalır, ekran kapanabilir. Uyku için bir test seçin.\nSesli testte uyanınca iki bip duyulur. Windows oturumu ve program açık kalmalı.",24,454,626,60,10);
         events=TextAt("Hazır. Programı kapatmadan simge durumuna küçültebilirsiniz.",24,518,622,82,10);
         events.BackColor=Color.White;events.Padding=new Padding(10,0,10,0);
         wav=FileIn("ezan-"+Guid.NewGuid().ToString("N")+".wav");
@@ -156,12 +159,12 @@ class Mescit : Form {
         mediaOpen=false;playing=null;
     }
     void Stop(string message){
-        active=false;cycling=false;probe=DateTime.MinValue;
+        active=false;cycling=false;probe=toneAt=DateTime.MinValue;soundRequested=false;
         Quiet();if(output!=null){output.Dispose();output=null;}
         Wake.Remove();asleep=false;waitingForAudio=false;
         if(timer!=IntPtr.Zero)Native.CancelWaitableTimer(timer);armed=false;wakeAt=DateTime.MinValue;Hold(false);
         start.Text="Başlat ve sessize al";start.BackColor=green;
-        sleep.Enabled=trial.Enabled=false;volume.Enabled=true;Log(message);
+        sleep.Enabled=audible.Enabled=trial.Enabled=false;volume.Enabled=true;Log(message);
     }
     void Prepare(){
         if(mediaOpen)return;
@@ -197,7 +200,7 @@ class Mescit : Form {
         Wake.Remove();
         if(timer!=IntPtr.Zero)Native.CancelWaitableTimer(timer);
         asleep=cycling=passed=false;
-        probe=wakeAt=DateTime.MinValue;armed=false;
+        probe=toneAt=wakeAt=DateTime.MinValue;soundRequested=false;armed=false;
         Hold(true);Log(reason+" Uyanık bekleme açık.");
     }
     void Suspend(){
@@ -210,7 +213,7 @@ class Mescit : Form {
         catch(Exception e){Log("Yedek Windows görevi oluşturulamadı. "+e.Message);}
         if(!armed&&!hasWakeTask){AwakeOnly("Uyandırıcı kurulamadı.");return;}
         if(wakeAt<=CalendarData.Now.AddSeconds(15)){AwakeOnly("Vakit çok yakın.");return;}
-        Log((probe!=DateTime.MinValue?"Sessiz test":"Uyku")+" • "+wakeAt.ToString("dd.MM HH:mm:ss")+
+        Log((probe!=DateTime.MinValue?(soundRequested?"Sesli test":"Sessiz test"):"Uyku")+" • "+wakeAt.ToString("dd.MM HH:mm:ss")+
             " • "+(armed?"Windows zamanlayıcısı ":"")+(hasWakeTask?"Görev Zamanlayıcı":""));
         suspendedFor=wakeAt;asleep=true;Hold(false);
         try{
@@ -219,13 +222,31 @@ class Mescit : Form {
             }
         }finally{if(active)Hold(true);}
     }
-    void EnterSleep(bool test){
-        if(!active||playing!=null||!Native.AC||next==null||(!test&&!passed))return;
+    void PlayTest(){
+        toneAt=DateTime.MinValue;
+        string file=FileIn("test-"+Guid.NewGuid().ToString("N")+".wav");
+        try{
+            File.WriteAllBytes(file,Wake.Tone());
+            Native.Media("open \""+file+"\" type waveaudio alias ezan");
+            mediaOpen=true;
+            output.SetLevel(volume.Value);
+            output.Mute(false);
+            Native.Media("play ezan from 0 wait");
+        }finally{
+            Quiet();
+            try{File.Delete(file);}catch{}
+        }
+        Log(passed?"İki bip oynatıldı ve çıkış sessize alındı. Duyduysanız Uykuya geç’i seçin.":"İki bip oynatıldı. Otomatik uyanma doğrulanamadı. Testi yeniden deneyin.");
+    }
+    void EnterSleep(bool test,bool sound=false){
+        if(!active||asleep||toneAt!=DateTime.MinValue||playing!=null||!Native.AC||next==null||(!test&&!passed))return;
         string text=test?"Laptop 1 dakika sonra uyanacak şekilde ayarlanır. Test boyunca bilgisayara dokunmayın. Bu testte ses çalmaz.":"Laptop her yayından 2 dakika önce uyanıp yayın bitince yeniden uyuyacak. Çalışmalarınızı kaydettiniz mi?";
+        if(sound)text="Bir dakika sonra uyanınca seçili ses düzeyinde iki kısa bip çalınacak. Test için önce amfiyi ayırın veya kulaklık takın. Ses gelene kadar Enter’a basmayın.";
         if(MessageBox.Show(text+"\nWindows’a tek kullanımlık uyandırma görevi de eklenecek. Devam edilsin mi?","Mescit",MessageBoxButtons.YesNo,MessageBoxIcon.Question)!=DialogResult.Yes)return;
         try{
             var now=CalendarData.Now;
             if(!active||next==null||next.Wake<=now.AddMinutes(test?2:0.5)||playing!=null||!Native.AC)return;
+            soundRequested=test&&sound;
             if(test){passed=false;probe=Wake.TestTarget(now);}
             wakeAt=DateTime.MinValue;SetWake(test?probe:next.Wake);
             input=Native.Input();cycling=!test;Suspend();
@@ -244,9 +265,12 @@ class Mescit : Form {
         if(probe!=DateTime.MinValue){
             Native.SetThreadExecutionState(3u);
             passed=ok;
-            Log(ok?"Test başarılı. Zamanında uyandı. Otomatik uyku için Uykuya geç’i seçin.":
+            if(soundRequested&&Wake.OnTime(now,suspendedFor)){
+                toneAt=now.AddSeconds(5);
+                Log("Uyandı. Ses aygıtı hazır olduğunda iki kısa bip çalınacak.");
+            }else Log(ok?"Test başarılı. Zamanında uyandı. Otomatik uyku için Uykuya geç’i seçin.":
                 "Otomatik uyanma doğrulanamadı. Bilgisayar uyanık bekleyecek.");
-            probe=DateTime.MinValue;cycling=false;
+            soundRequested=false;probe=DateTime.MinValue;cycling=false;
         }else{
             cycling=passed&&elapsed>=-5&&elapsed<120;
             if(!cycling)passed=false;
@@ -260,7 +284,7 @@ class Mescit : Form {
         if(!active)return;
         try{
             if(m.Msg==0x3B9&&playing!=null)Finish();
-            if(m.Msg==0x218 && m.WParam.ToInt32()==4){Quiet();volume.Enabled=true;}
+            if(m.Msg==0x218 && m.WParam.ToInt32()==4){toneAt=DateTime.MinValue;Quiet();volume.Enabled=true;}
             if(m.Msg==0x218 && m.WParam.ToInt32()==18)Resume();
         }catch(Exception e){Stop(e.Message);}
     }
@@ -299,15 +323,24 @@ class Mescit : Form {
                 if(waitingForAudio&&now<retryAudioUntil)return;
                 throw;
             }
+            if(toneAt!=DateTime.MinValue){
+                sleep.Enabled=audible.Enabled=trial.Enabled=false;
+                if(now>toneAt.AddSeconds(30)||next==null||next.At<=now.AddSeconds(45)){
+                    toneAt=DateTime.MinValue;passed=false;Log("Ses testi geciktiği için iptal edildi.");
+                }else{
+                    if(now>=toneAt)PlayTest();
+                    return;
+                }
+            }
             if(cycling&&(Native.Input()!=input||!Native.AC)){cycling=false;Log("Kullanıcı etkinliği veya pil kullanımı nedeniyle uyanık bekleme açık.");}
             if(playing!=null){
-                sleep.Enabled=trial.Enabled=false;
+                sleep.Enabled=audible.Enabled=trial.Enabled=false;
                 if(!CalendarData.Allowed(now,playing.Index)||now<playing.At||now>playing.At.AddMilliseconds(length+11000)||Native.Media("status ezan mode")=="stopped")Finish();
                 return;
             }
             if(next==null){Stop("Takvimde yeni yayın yok. Takvimi yenileyin.");return;}
             if(probe!=DateTime.MinValue){
-                sleep.Enabled=trial.Enabled=false;
+                sleep.Enabled=audible.Enabled=trial.Enabled=false;
                 if(now>probe.AddSeconds(10)){probe=DateTime.MinValue;Log("Uyanma testi doğrulanamadı.");}
                 else return;
             }
@@ -316,7 +349,7 @@ class Mescit : Form {
             Hold(true);
             bool ready=Native.AC&&next.Wake>now.AddSeconds(30)&&policy!=0&&policy!=2;
             sleep.Enabled=ready&&passed;
-            trial.Enabled=ready&&next.Wake>now.AddMinutes(2);
+            audible.Enabled=trial.Enabled=ready&&next.Wake>now.AddMinutes(2);
             if(near&&next.At<=now.AddSeconds(12))Prepare();
             if(!near&&mediaOpen)Quiet();
             if(next.Due(now)){Play(next);return;}

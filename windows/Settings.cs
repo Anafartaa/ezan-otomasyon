@@ -54,6 +54,24 @@ static class Wake {
             return false;
         }finally{if(scheme!=IntPtr.Zero)LocalFree(scheme);}
     }
+    public static byte[] Tone(){
+        const int rate=24000, samples=rate*2;
+        using(var stream=new MemoryStream())
+        using(var writer=new BinaryWriter(stream)){
+            writer.Write(System.Text.Encoding.ASCII.GetBytes("RIFF"));
+            writer.Write(36+samples*2);
+            writer.Write(System.Text.Encoding.ASCII.GetBytes("WAVEfmt "));
+            writer.Write(16);writer.Write((short)1);writer.Write((short)1);
+            writer.Write(rate);writer.Write(rate*2);writer.Write((short)2);writer.Write((short)16);
+            writer.Write(System.Text.Encoding.ASCII.GetBytes("data"));writer.Write(samples*2);
+            for(int i=0;i<samples;i++){
+                double t=(i%rate)/(double)rate-0.15;
+                double wave=t>0&&t<0.55?Math.Pow(Math.Sin(Math.PI*t/0.55),2)*Math.Sin(2*Math.PI*560*t):0;
+                writer.Write((short)(wave*7000));
+            }
+            writer.Flush();return stream.ToArray();
+        }
+    }
     public static DateTime TestTarget(DateTime now){return now.AddSeconds(60);}
     public static string Stamp(DateTime ulaan){
         return ulaan.AddHours(-8).ToString("yyyy-MM-dd'T'HH:mm:ss'Z'",CultureInfo.InvariantCulture);
